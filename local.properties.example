@@ -1,0 +1,7 @@
+# Copy values into local.properties (gitignored). Never commit real keys.
+# Used ONLY in debug builds for local development testing:
+# UNSPLASH_ACCESS_KEY=
+
+# Used in release (and optionally debug) to route Unsplash requests through
+# your serverless proxy (see unsplash-proxy/worker.js):
+# UNSPLASH_PROXY_BASE_URL=https://your-worker.workers.dev/

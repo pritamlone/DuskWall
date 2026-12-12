@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Minimalist split sun/moon horizon motif -->
+    <!-- Left half: warm golden sun disc above horizon -->
+    <path
+        android:fillColor="#F5B971"
+        android:pathData="M54,28 A26,26 0 0,0 28,54 L54,54 Z" />
+    <!-- Right half: cool silver-indigo crescent moon -->
+    <path
+        android:fillColor="#9BB1FF"
+        android:pathData="M54,28 A26,26 0 0,1 80,54 L54,54 Z" />
+    <!-- Horizon reflection / lower inverted halves -->
+    <path
+        android:fillColor="#B37D44"
+        android:fillAlpha="0.55"
+        android:pathData="M28,54 A26,26 0 0,0 54,80 L54,54 Z" />
+    <path
+        android:fillColor="#5B6EBF"
+        android:fillAlpha="0.7"
+        android:pathData="M54,54 L80,54 A26,26 0 0,1 54,80 Z" />
+    <!-- Crisp horizon line -->
+    <path
+        android:fillColor="#F4F6FC"
+        android:pathData="M22,53.2 L86,53.2 L86,54.8 L22,54.8 Z" />
+    <!-- Vertical dusk meridian split -->
+    <path
+        android:fillColor="#0E1018"
+        android:pathData="M53.2,26 L54.8,26 L54.8,82 L53.2,82 Z" />
+</vector>

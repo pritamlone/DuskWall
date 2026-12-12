@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">DuskWall</string>
+    <string name="tile_label">DuskWall</string>
+    <string name="tile_state_dark">Dark Mode</string>
+    <string name="tile_state_light">Light Mode</string>
+    <string name="widget_description">Shows active Light/Dark theme state with one-tap wallpaper sync or folder shuffle.</string>
+    <string name="live_wallpaper_label">DuskWall Instant Engine</string>
+    <string name="live_wallpaper_description">Switches Light and Dark wallpapers instantaneously with zero disk writes.</string>
+</resources>

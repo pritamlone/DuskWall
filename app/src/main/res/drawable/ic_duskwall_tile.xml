@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Monochrome split horizon tile icon for Quick Settings -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M12,3a9,9 0 0,0 -9,9h9V3z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillAlpha="0.45"
+        android:pathData="M12,12h9a9,9 0 0,1 -9,9v-9z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M2,11.25h20v1.5h-20z" />
+</vector>
