@@ -10,9 +10,9 @@
 
 ## Walkthrough Video
 
-https://github.com/pritamlone/DuskWall/raw/main/docs/media/duskwall-walkthrough.mp4
+[![DuskWall App Walkthrough Preview](docs/media/walkthrough-preview.gif)](https://github.com/pritamlone/DuskWall/blob/main/docs/media/duskwall-walkthrough.mp4)
 
-> Fallback direct link: [Watch / Download Walkthrough Video (`docs/media/duskwall-walkthrough.mp4`)](docs/media/duskwall-walkthrough.mp4)
+> Click the preview above to watch the full 1080p walkthrough video, or open [`docs/media/duskwall-walkthrough.mp4`](docs/media/duskwall-walkthrough.mp4) ([direct raw stream/download](https://github.com/pritamlone/DuskWall/raw/main/docs/media/duskwall-walkthrough.mp4)).
 
 ---
 
