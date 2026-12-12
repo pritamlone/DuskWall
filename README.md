@@ -6,10 +6,10 @@
 
 <img src="docs/media/duskwall-icon.png" alt="DuskWall App Icon" width="76" />
 
-<h1>DuskWall</h1>
+<h1>DuskWall — Automatic Light &amp; Dark Mode Wallpaper App for Android</h1>
 
 <p>
-  <strong>Theme-Aware Light & Dark Static + Live Video Wallpaper Engine for Android</strong>
+  <strong>An Android dark mode wallpaper app and automatic light and dark mode wallpaper switcher built with Kotlin &amp; Jetpack Compose</strong>
 </p>
 
 <p>
@@ -45,9 +45,9 @@
 
 ## Overview
 
-**DuskWall** (`com.duskwall.app`) automatically pairs separate **Light Mode** and **Dark Mode** wallpapers—supporting both **Static Images** and **Live Video Wallpapers**—and switches them seamlessly whenever Android changes system theme.
+**DuskWall** (`com.duskwall.app`) is a privacy-first **Android dark mode wallpaper app** and **automatic light and dark mode wallpaper switcher** built with **Kotlin & Jetpack Compose**. It pairs distinct **Light Mode** and **Dark Mode** static images—or powers a **dual live video wallpaper engine**—and switches your Home and Lock screen wallpapers automatically whenever Android toggles system theme.
 
-Designed around a minimal, dark-first studio interface, DuskWall eliminates battery drain, storage-permission bloat, and missed/rolled-back switches by pre-baking static bitmaps atomically and rendering live videos through a dedicated **Media3 + OpenGL ES** `WallpaperService`.
+Designed as a responsive **Jetpack Compose wallpaper engine**, DuskWall pairs high-contrast **OLED wallpaper** dimming (`0%–60%`) with zero invasive storage permissions, pre-baking static bitmaps atomically and rendering live videos smoothly via **Media3 ExoPlayer** and OpenGL ES.
 
 ---
 
@@ -122,7 +122,7 @@ Designed around a minimal, dark-first studio interface, DuskWall eliminates batt
 <table>
   <tr>
     <td width="50%" valign="top">
-      <h3>Static Light &amp; Dark Engine</h3>
+      <h3>Automatic Light &amp; Dark Static Switcher</h3>
       <ul>
         <li><strong>Dual Theme Slots:</strong> Independent Light and Dark wallpapers via Android Photo Picker, Document Browser (<code>OpenDocument</code>), or Folder Shuffle (<code>OpenDocumentTree</code>).</li>
         <li><strong>Built-In Image Editor:</strong> Screen-fit/fill/aspect crop presets, <code>90°</code> rotation, horizontal &amp; vertical flip, brightness, contrast, saturation, and Gaussian background blur.</li>
@@ -131,7 +131,7 @@ Designed around a minimal, dark-first studio interface, DuskWall eliminates batt
       </ul>
     </td>
     <td width="50%" valign="top">
-      <h3>Live Video Engine (<code>DuskWallLiveService</code>)</h3>
+      <h3>Dual Live Video Wallpaper Engine (<code>DuskWallLiveService</code>)</h3>
       <ul>
         <li><strong>Media3 + OpenGL ES Surface:</strong> Smooth hardware-accelerated video playback with instant crossfades on Light ↔ Dark transitions.</li>
         <li><strong>Per-Mode Transform Editor:</strong> Start/end millisecond trim, pinch-to-zoom &amp; pan framing, 4-way rotation (<code>0°</code>/<code>90°</code>/<code>180°</code>/<code>270°</code>), and horizontal mirror.</li>
