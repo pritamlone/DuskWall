@@ -1,9 +1,7 @@
-# Google Play Console Store Listing Draft — DuskWall
-
-> **Status:** Pre-release draft. DuskWall is **not yet published on Google Play Store**.
+# DuskWall Store Listing & App Metadata
 
 ## App Details
-- **Planned Play Store Title:** `DuskWall: Theme-Aware Wallpapers`
+- **Display Title:** `DuskWall: Theme-Aware Wallpapers`
 - **Package Name:** `com.duskwall.app`
 - **Category:** Personalization
 - **Content Rating:** Everyone

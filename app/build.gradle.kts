@@ -98,7 +98,7 @@ android {
             buildConfigField("String", "UNSPLASH_PROXY_BASE_URL", "\"$unsplashProxyBaseUrl\"")
         }
         release {
-            // Play Store compliance: NEVER embed a static developer Access Key in release APKs.
+            // Compliance guardrail: NEVER embed a static developer Access Key in release APKs.
             buildConfigField("String", "UNSPLASH_ACCESS_KEY", "\"\"")
             buildConfigField("String", "UNSPLASH_PROXY_BASE_URL", "\"$unsplashProxyBaseUrl\"")
             if (hasReleaseSigning) {

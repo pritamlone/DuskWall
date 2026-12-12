@@ -25,7 +25,7 @@
 </p>
 
 <p>
-  <em>Status: Pre-Release — Not published on Google Play Store yet. Install directly from <a href="https://github.com/pritamlone/DuskWall/releases">GitHub Releases</a>.</em>
+  <em>Available as a direct Android APK release on <a href="https://github.com/pritamlone/DuskWall/releases">GitHub Releases</a>.</em>
 </p>
 
 <p>
@@ -106,9 +106,9 @@ Designed around a minimal, dark-first studio interface, DuskWall eliminates batt
 
 ---
 
-<h2 id="download-apk">Download APK (Pre-Play Store Release)</h2>
+<h2 id="download-apk">Download APK</h2>
 
-> **Availability Notice:** DuskWall is **not available on Google Play Store yet**. Pre-built signed APKs are distributed exclusively through **GitHub Releases**:
+> Pre-built signed Android APKs are available directly through **GitHub Releases**:
 
 | Build Variant | Recommended For | Download |
 | :--- | :--- | :--- |

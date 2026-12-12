@@ -2,7 +2,7 @@
  * DuskWall Serverless Unsplash Proxy (Cloudflare Worker)
  *
  * Keeps your Unsplash Access Key strictly server-side so no static key
- * is ever embedded in the Play Store APK.
+ * is ever embedded in the production release APK.
  *
  * Allowed upstream paths:
  *   - GET /search/photos
