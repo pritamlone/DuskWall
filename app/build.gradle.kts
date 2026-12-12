@@ -108,12 +108,11 @@ android {
     }
 
     applicationVariants.all {
-        if (buildType.name == "release") {
-            val appVersionName = versionName ?: "1.0.0"
-            outputs.all {
-                (this as? com.android.build.gradle.internal.api.BaseVariantOutputImpl)?.outputFileName =
-                    "DuskWall-v$appVersionName-release.apk"
-            }
+        val buildVariantName = buildType.name
+        val appVersionName = versionName ?: "1.0.0"
+        outputs.all {
+            (this as? com.android.build.gradle.internal.api.BaseVariantOutputImpl)?.outputFileName =
+                "DuskWall-v$appVersionName-$buildVariantName.apk"
         }
     }
 

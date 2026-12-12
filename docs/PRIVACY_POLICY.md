@@ -23,4 +23,4 @@ DuskWall contains **no** advertising SDKs, behavioral tracking SDKs, or third-pa
 All preferences, local wallpaper copies, bookmarks, and encrypted keys remain on your device until you clear them in the app or uninstall DuskWall.
 
 ## 6. Contact
-If you have questions about this Privacy Policy, contact: `[Insert Support Email]`
+If you have questions about this Privacy Policy, open an issue at: `https://github.com/pritamlone/DuskWall/issues`

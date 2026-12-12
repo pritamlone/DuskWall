@@ -1,93 +1,206 @@
-# DuskWall — Theme-Aware Light & Dark Wallpapers
+<div align="center">
 
-> **Play Store Title:** `DuskWall: Theme-Aware Wallpapers`  
-> **Package ID:** `com.duskwall.app`  
-> **License:** Proprietary — All Rights Reserved ([LICENSE](LICENSE))
+<img src="docs/media/duskwall-banner.png" alt="DuskWall — Theme-Aware Light & Dark Wallpaper Engine" width="100%" />
 
-**DuskWall** is a privacy-first, Play Store–compliant Android wallpaper engine built with **Kotlin** and **Jetpack Compose (Material 3)**. It automatically pairs separate **Light Mode** and **Dark Mode** static images or live video wallpapers and switches them cleanly whenever Android changes system theme.
+<br /><br />
 
----
+<img src="docs/media/duskwall-icon.png" alt="DuskWall App Icon" width="76" />
 
-## Walkthrough Video
+<h1>DuskWall</h1>
 
-[![DuskWall App Walkthrough Preview](docs/media/walkthrough-preview.gif)](https://github.com/pritamlone/DuskWall/blob/main/docs/media/duskwall-walkthrough.mp4)
+<p>
+  <strong>Theme-Aware Light & Dark Static + Live Video Wallpaper Engine for Android</strong>
+</p>
 
-> Click the preview above to watch the full 1080p walkthrough video, or open [`docs/media/duskwall-walkthrough.mp4`](docs/media/duskwall-walkthrough.mp4) ([direct raw stream/download](https://github.com/pritamlone/DuskWall/raw/main/docs/media/duskwall-walkthrough.mp4)).
+<p>
+  <a href="https://github.com/pritamlone/DuskWall/releases/latest">
+    <img src="https://img.shields.io/badge/Release-v1.0.0_APK-9BB1FF?style=for-the-badge&logo=android&logoColor=0E1018&labelColor=181C2B" alt="Latest Release APK" />
+  </a>
+  <img src="https://img.shields.io/badge/Android-8.0%2B_(API_26–35)-F5B971?style=for-the-badge&labelColor=181C2B" alt="Android 8.0+" />
+  <img src="https://img.shields.io/badge/Kotlin-2.1.10-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white&labelColor=181C2B" alt="Kotlin 2.1.10" />
+  <img src="https://img.shields.io/badge/Jetpack_Compose-Material_3-4285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white&labelColor=181C2B" alt="Jetpack Compose Material 3" />
+  <a href="LICENSE">
+    <img src="https://img.shields.io/badge/License-All_Rights_Reserved-E57373?style=for-the-badge&labelColor=181C2B" alt="Proprietary — All Rights Reserved" />
+  </a>
+</p>
 
----
+<p>
+  <em>Status: Pre-Release — Not published on Google Play Store yet. Install directly from <a href="https://github.com/pritamlone/DuskWall/releases">GitHub Releases</a>.</em>
+</p>
 
-## Screenshots
+<p>
+  <a href="#walkthrough">Walkthrough</a> •
+  <a href="#screenshots">Screenshots</a> •
+  <a href="#download-apk">Download APK</a> •
+  <a href="#features">Features</a> •
+  <a href="#privacy--architecture">Privacy &amp; Architecture</a> •
+  <a href="#build-from-source">Build</a> •
+  <a href="#license">License</a>
+</p>
 
-| Static Tab | Live Tab | Discover Tab | Saved Library |
-| :---: | :---: | :---: | :---: |
-| <img src="docs/media/screenshots/01-static.png" width="210" alt="DuskWall Static tab" /> | <img src="docs/media/screenshots/02-live.png" width="210" alt="DuskWall Live tab" /> | <img src="docs/media/screenshots/03-discover.png" width="210" alt="DuskWall Discover tab" /> | <img src="docs/media/screenshots/04-saved.png" width="210" alt="DuskWall Saved tab" /> |
-
----
-
-## Key Features
-
-- **Dual Light & Dark Static Wallpapers (`Static`):**
-  - Side-by-side Light and Dark wallpaper slots supporting Android Photo Picker (`PickVisualMedia`), single-file selection (`OpenDocument`), and random **Folder Shuffle** (`OpenDocumentTree`).
-  - Built-in **Static Image Editor** (`Crop & Framing`, `Rotate 90°` steps, `Flip H/V`, `Brightness`, `Contrast`, `Saturation`, and `Background Blur`) plus a live **Dark Mode Dimming (`0%–60%`)** black scrim slider.
-  - Pre-baked atomic PNG cache (`light_ready.tmp` -> `light_ready.png`) serialized through a single `Mutex` and `WorkManager` expedited sync so Light/Dark switches apply in <300 ms without rollbacks or OOM crashes.
-- **Dual Light & Dark Live Video Wallpapers (`Live`):**
-  - Custom `DuskWallLiveService` (`WallpaperService.Engine`) powered by **AndroidX Media3 (`ExoPlayer`)** + a unified **OpenGL ES `SurfaceTexture` renderer** (`VideoSurfaceGlRenderer`).
-  - Non-destructive **Trim (start/end ms)**, **Pinch-Zoom & Pan Crop**, **4-way Rotation (`0°`/`90°`/`180°`/`270°`)**, and **Horizontal Mirror** per mode.
-  - Playback speed (`0.5x`–`1.25x`), `Fill` / `Fit` scaling, OLED Dark dimming scrim, **Smooth Crossfade Loop**, **Battery Saver auto-pause**, and launcher **Double-Tap Pause/Resume**.
-  - Strictly muted by default (`handleAudioFocus = false`), with optional smart **Live Audio** controls in Settings (volume slider + automatic mute during external media playback, Bluetooth/wired/speaker routing filters, and Silent/Vibrate mode).
-- **Screen Target Isolation (`Home` | `Lock` | `Both`):**
-  - Static mode isolates `FLAG_SYSTEM` and `FLAG_LOCK` writes cleanly—updating Lock Screen static wallpapers never overwrites an active Home Screen live wallpaper.
-  - Live mode checks the exact active screen target before bypassing Android's `ACTION_CHANGE_LIVE_WALLPAPER` chooser.
-- **System Integration & Reliability:**
-  - **Quick Settings Tile (`DuskWallTileService`)** and **Jetpack Glance Home Screen Widget (`DuskWallWidget`)** for instant status checks, folder shuffle, and live-aware sync.
-  - Guided **App Setup & Onboarding** flow and top-of-settings reliability checklist (`POST_NOTIFICATIONS` optional toggle, Battery optimization shortcut, Auto-Revoke shortcut, OEM Lock Screen Carousel check).
-- **Optional Unsplash Discovery & Saved Library:**
-  - Dual-mode key architecture: zero static developer API keys in `release` APKs. Automatically enables **Discover** and **Saved → Unsplash** only when a serverless proxy (`UNSPLASH_PROXY_BASE_URL` — see [`unsplash-proxy/`](unsplash-proxy/)), a `debug` `local.properties` key, or a user-entered personal key (encrypted via Android Keystore) is present.
-  - Room-backed **Saved** history (`Local` + `Unsplash`) with quick `Favorite`, `Set Light`, `Set Dark`, and `Remove` actions, plus Unsplash photographer attribution with UTM links and download-location tracking.
+</div>
 
 ---
 
-## Privacy & Play Store Compliance
+## Overview
 
-- **Zero invasive permissions:** Does **not** request `READ_EXTERNAL_STORAGE`, `MANAGE_EXTERNAL_STORAGE`, `AccessibilityService`, `SYSTEM_ALERT_WINDOW`, or `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`.
-- **Manifest permissions declared:** `SET_WALLPAPER`, `INTERNET`, `ACCESS_NETWORK_STATE`, `RECEIVE_BOOT_COMPLETED`, and optional `POST_NOTIFICATIONS`.
-- All wallpaper URIs, transforms, and optional user keys stay strictly on-device. See [`docs/PRIVACY_POLICY.md`](docs/PRIVACY_POLICY.md) and [`docs/PLAY_STORE_METADATA.md`](docs/PLAY_STORE_METADATA.md).
+**DuskWall** (`com.duskwall.app`) automatically pairs separate **Light Mode** and **Dark Mode** wallpapers—supporting both **Static Images** and **Live Video Wallpapers**—and switches them seamlessly whenever Android changes system theme.
 
----
-
-## Tech Stack & Architecture
-
-- **Language & Build:** Kotlin `2.1.10`, Android Gradle Plugin `8.8.2`, `minSdk 26`, `compileSdk 35`, `targetSdk 35`
-- **UI:** Jetpack Compose, Material 3 (Edge-to-Edge, Dynamic Color), Navigation Compose, Coil 3
-- **Architecture:** Clean Architecture + MVVM (`UI -> ViewModel -> UseCases -> Repository`)
-- **Persistence:** Jetpack DataStore (Preferences), Room (`2.6.1` with KSP), Android Keystore AES encryption
-- **Media & Background:** AndroidX Media3 ExoPlayer (`1.5.1`), OpenGL ES 2.0 `SurfaceTexture`, Jetpack WorkManager (`2.10.0`), Jetpack Glance (`1.1.1`)
-- **Networking:** Retrofit (`2.11.0`), OkHttp (`4.12.0`), Kotlinx Serialization (`1.8.0`)
+Designed around a minimal, dark-first studio interface, DuskWall eliminates battery drain, storage-permission bloat, and missed/rolled-back switches by pre-baking static bitmaps atomically and rendering live videos through a dedicated **Media3 + OpenGL ES** `WallpaperService`.
 
 ---
 
-## Build & Local Setup
+<h2 id="walkthrough">Walkthrough</h2>
 
-1. **Android SDK configuration:**
-   Ensure `local.properties` points to your local Android SDK (`sdk.dir=...`). See [`local.properties.example`](local.properties.example).
-2. **Optional Unsplash configuration:**
-   - **Local Debug Testing:** Add `UNSPLASH_ACCESS_KEY=your_key` to gitignored `local.properties` (stripped automatically from `release` builds).
-   - **Production Proxy:** Deploy [`unsplash-proxy/worker.js`](unsplash-proxy/worker.js) to Cloudflare Workers and set `UNSPLASH_PROXY_BASE_URL=https://your-worker.workers.dev/` in `local.properties`.
-   - If neither is configured, release builds cleanly hide **Discover** and **Saved → Unsplash** while keeping all local **Static**, **Live**, and **Saved → Local** workflows active.
-3. **Optional Release Signing:**
-   Copy [`keystore.properties.example`](keystore.properties.example) to gitignored `keystore.properties` and configure your `.jks` path and credentials.
-4. **Build & Test:**
+<div align="center">
+
+<a href="https://github.com/pritamlone/DuskWall/blob/main/docs/media/duskwall-walkthrough.mp4">
+  <img src="docs/media/walkthrough-preview.gif" alt="DuskWall App Walkthrough Preview" width="88%" />
+</a>
+
+<p>
+  <sub>
+    Click the animated preview above to play the full <strong>1080p Walkthrough Video</strong>
+    (<code>docs/media/duskwall-walkthrough.mp4</code>) or
+    <a href="https://github.com/pritamlone/DuskWall/raw/main/docs/media/duskwall-walkthrough.mp4">stream / download directly</a>.
+  </sub>
+</p>
+
+</div>
+
+---
+
+<h2 id="screenshots">Screenshots</h2>
+
+<table>
+  <thead>
+    <tr>
+      <th align="center">Static Studio</th>
+      <th align="center">Live Video Engine</th>
+      <th align="center">Discover <em>(Optional)</em></th>
+      <th align="center">Saved &amp; Favorites</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td align="center"><img src="docs/media/screenshots/01-static.png" width="210" alt="DuskWall Static tab" /></td>
+      <td align="center"><img src="docs/media/screenshots/02-live.png" width="210" alt="DuskWall Live tab" /></td>
+      <td align="center"><img src="docs/media/screenshots/03-discover.png" width="210" alt="DuskWall Discover tab" /></td>
+      <td align="center"><img src="docs/media/screenshots/04-saved.png" width="210" alt="DuskWall Saved tab" /></td>
+    </tr>
+    <tr>
+      <td align="center"><sub>Split Light/Dark slots, image editor, target selector &amp; OLED dimming</sub></td>
+      <td align="center"><sub>Dual video slots, trim, pinch-crop, rotate/mirror &amp; audio policy</sub></td>
+      <td align="center"><sub>Curated Unsplash themes when proxy or personal key is configured</sub></td>
+      <td align="center"><sub>Local history &amp; bookmarks with expandable Favorites filters</sub></td>
+    </tr>
+  </tbody>
+</table>
+
+---
+
+<h2 id="download-apk">Download APK (Pre-Play Store Release)</h2>
+
+> **Availability Notice:** DuskWall is **not available on Google Play Store yet**. Pre-built signed APKs are distributed exclusively through **GitHub Releases**:
+
+| Build Variant | Recommended For | Download |
+| :--- | :--- | :--- |
+| **`DuskWall-v1.0.0-release.apk`** | **Daily use** — R8 minified, resource-shrunk, signed release build | [**Download Release APK**](https://github.com/pritamlone/DuskWall/releases/latest) |
+| **`DuskWall-v1.0.0-debug.apk`** | **Testing & diagnostics** — Unminified debug build | [**Download Debug APK**](https://github.com/pritamlone/DuskWall/releases/latest) |
+
+---
+
+<h2 id="features">Features</h2>
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>Static Light &amp; Dark Engine</h3>
+      <ul>
+        <li><strong>Dual Theme Slots:</strong> Independent Light and Dark wallpapers via Android Photo Picker, Document Browser (<code>OpenDocument</code>), or Folder Shuffle (<code>OpenDocumentTree</code>).</li>
+        <li><strong>Built-In Image Editor:</strong> Screen-fit/fill/aspect crop presets, <code>90°</code> rotation, horizontal &amp; vertical flip, brightness, contrast, saturation, and Gaussian background blur.</li>
+        <li><strong>Dark Mode Dimming (0%–60%):</strong> Composited black scrim previewed in real time and baked directly into cached PNGs.</li>
+        <li><strong>Sub-300 ms Atomic Sync:</strong> Pre-baked <code>.tmp</code> → <code>.png</code> cache serialized through a Kotlin <code>Mutex</code> and expedited <code>WorkManager</code> so theme switches never roll back.</li>
+      </ul>
+    </td>
+    <td width="50%" valign="top">
+      <h3>Live Video Engine (<code>DuskWallLiveService</code>)</h3>
+      <ul>
+        <li><strong>Media3 + OpenGL ES Surface:</strong> Smooth hardware-accelerated video playback with instant crossfades on Light ↔ Dark transitions.</li>
+        <li><strong>Per-Mode Transform Editor:</strong> Start/end millisecond trim, pinch-to-zoom &amp; pan framing, 4-way rotation (<code>0°</code>/<code>90°</code>/<code>180°</code>/<code>270°</code>), and horizontal mirror.</li>
+        <li><strong>Smart Playback &amp; Battery Guard:</strong> Speed pills (<code>0.5x</code>–<code>1.25x</code>), <code>Fill</code>/<code>Fit</code> scaling, Smooth Crossfade Loop, Battery Saver pause, and launcher double-tap pause/resume.</li>
+        <li><strong>Audio-Safe Routing:</strong> Strictly muted by default (<code>handleAudioFocus = false</code>) with optional volume slider and auto-mute on external media, Bluetooth, wired headsets, or silent/vibrate.</li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>Screen Isolation &amp; System Shortcuts</h3>
+      <ul>
+        <li><strong>Exact Target Control (<code>Home</code> | <code>Lock</code> | <code>Both</code>):</strong> Applying a Lock Screen static wallpaper strictly isolates <code>FLAG_LOCK</code> and preserves an active Home Screen live wallpaper.</li>
+        <li><strong>Live-Aware Quick Actions:</strong> Quick Settings Tile (<code>DuskWallTileService</code>) and Jetpack Glance Widget (<code>DuskWallWidget</code>) refresh live wallpapers instead of overwriting them.</li>
+        <li><strong>Reliability Checklist:</strong> First-launch onboarding and top-of-settings diagnostics for notifications, battery optimization, auto-revoke, and OEM Lock Screen carousels.</li>
+      </ul>
+    </td>
+    <td width="50%" valign="top">
+      <h3>Saved Library &amp; Optional Discover</h3>
+      <ul>
+        <li><strong>Unified Saved Tab:</strong> Room-backed history for local images/videos with expandable <em>Favorites</em> pills and one-tap <em>Set Light</em> / <em>Set Dark</em> actions.</li>
+        <li><strong>Zero-Key Release Protection:</strong> Release APKs contain zero hardcoded Unsplash developer keys. When no proxy or personal key is set, both <em>Discover</em> and <em>Saved → Unsplash</em> stay hidden.</li>
+        <li><strong>Bring Your Own Key / Edge Proxy:</strong> Supports encrypted personal Unsplash keys (Android Keystore AES) or server-side proxy injection via <code>unsplash-proxy/</code>.</li>
+      </ul>
+    </td>
+  </tr>
+</table>
+
+---
+
+<h2 id="privacy--architecture">Privacy &amp; Architecture</h2>
+
+### Privacy-First Design
+- **Zero Restricted Permissions:** Does **not** request `READ_EXTERNAL_STORAGE`, `MANAGE_EXTERNAL_STORAGE`, `AccessibilityService`, `SYSTEM_ALERT_WINDOW`, or `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`.
+- **Minimal Manifest Scope:** Declares only `SET_WALLPAPER`, `INTERNET`, `ACCESS_NETWORK_STATE`, `RECEIVE_BOOT_COMPLETED`, and optional `POST_NOTIFICATIONS`.
+- **100% On-Device State:** All URIs, transforms, bookmarks, and optional encrypted keys stay strictly local on your device. See [`docs/PRIVACY_POLICY.md`](docs/PRIVACY_POLICY.md).
+
+### Tech Stack
+
+| Layer | Technologies |
+| :--- | :--- |
+| **Language &amp; Build** | Kotlin `2.1.10`, Android Gradle Plugin `8.8.2`, `minSdk 26`, `compileSdk 35`, `targetSdk 35` |
+| **UI &amp; Navigation** | Jetpack Compose, Material 3 (Edge-to-Edge, Dynamic Color), Navigation Compose, Coil 3 |
+| **Architecture** | Clean Architecture + MVVM (`UI → ViewModel → UseCases → Repository`), `SavedStateHandle`, `Mutex` |
+| **Media &amp; Graphics** | AndroidX Media3 ExoPlayer (`1.5.1`), OpenGL ES `SurfaceTexture` Renderer, Canvas Bitmap Pipeline |
+| **Persistence &amp; Async** | Jetpack DataStore (Preferences), Room (`2.6.1` + KSP), Android Keystore, WorkManager (`2.10.0`), Glance (`1.1.1`) |
+| **Networking** | Retrofit (`2.11.0`), OkHttp (`4.12.0`), Kotlinx Serialization (`1.8.0`), Cloudflare Worker edge proxy (`unsplash-proxy/`) |
+
+---
+
+<h2 id="build-from-source">Build from Source</h2>
+
+1. **Configure Android SDK**
+   Verify `local.properties` points to your Android SDK (`sdk.dir=...`). See [`local.properties.example`](local.properties.example).
+
+2. **Optional: Enable Unsplash Discovery**
+   - *Local debug only:* add `UNSPLASH_ACCESS_KEY=your_key` to gitignored `local.properties` (automatically stripped in `release` builds).
+   - *Production proxy:* deploy [`unsplash-proxy/worker.js`](unsplash-proxy/worker.js) to Cloudflare Workers and set `UNSPLASH_PROXY_BASE_URL=https://your-worker.workers.dev/` in `local.properties`.
+
+3. **Optional: Release Signing**
+   Copy [`keystore.properties.example`](keystore.properties.example) to gitignored `keystore.properties` and set your `.jks` path and passwords.
+
+4. **Run Tests &amp; Build APKs**
    ```bash
    ./gradlew testDebugUnitTest
    ./gradlew assembleDebug
    ./gradlew assembleRelease
    ```
-   Release builds output a minified, resource-shrunk APK at `app/build/outputs/apk/release/DuskWall-v1.0.0-release.apk`.
+   Outputs:
+   - `app/build/outputs/apk/debug/DuskWall-v1.0.0-debug.apk`
+   - `app/build/outputs/apk/release/DuskWall-v1.0.0-release.apk`
 
 ---
 
-## Copyright & License
+<h2 id="license">Copyright &amp; License</h2>
 
-**Copyright (c) 2026 Pritam Ramesh Lone. All Rights Reserved.**
+> **Copyright © 2026 Pritam Ramesh Lone. All Rights Reserved.**
 
-This repository and its contents are strictly proprietary. No permission is granted to copy, modify, distribute, sublicense, or create derivative works from any source code or assets in this repository without prior written authorization from the Copyright Holder. See [`LICENSE`](LICENSE) for full terms.
+This repository and all source code, binaries, UI designs, graphics, media assets, and documentation are strictly **proprietary**. No permission is granted to copy, reproduce, modify, distribute, sublicense, or create derivative works—in whole or in part—without prior written authorization from the Copyright Holder. See [`LICENSE`](LICENSE) for full terms.
