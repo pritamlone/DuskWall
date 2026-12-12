@@ -69,7 +69,7 @@
       font-size: 0.8rem;
       font-weight: 600;
     }
-    .player-card {
+    .card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 24px;
@@ -85,7 +85,7 @@
       gap: 10px;
       margin-bottom: 14px;
     }
-    .player-header h2 {
+    .player-header h2, .credits-card h2 {
       margin: 0;
       font-size: 1.2rem;
     }
@@ -99,6 +99,15 @@
       border-radius: 16px;
       background: #000;
       display: block;
+      cursor: pointer;
+    }
+    video::-webkit-media-controls,
+    video::-webkit-media-controls-enclosure,
+    video::-webkit-media-controls-panel {
+      display: none !important;
+      -webkit-appearance: none !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
     }
     .controls-bar {
       display: flex;
@@ -180,8 +189,38 @@
       background: linear-gradient(135deg, rgba(155, 177, 255, 0.24), rgba(245, 185, 113, 0.20));
       border-color: rgba(155, 177, 255, 0.45);
     }
+    .credits-sub {
+      margin: 6px 0 16px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    .credits-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+    }
+    .credit-item {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+    .credit-item a {
+      color: var(--moon);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.92rem;
+    }
+    .credit-item a:hover {
+      text-decoration: underline;
+    }
+    .credit-meta {
+      color: var(--muted);
+      font-size: 0.8rem;
+      margin-top: 3px;
+    }
     footer {
-      margin-top: 36px;
+      margin-top: 32px;
       text-align: center;
       color: var(--muted);
       font-size: 0.84rem;
@@ -202,13 +241,13 @@
       </div>
     </section>
 
-    <section id="walkthrough" class="player-card">
+    <section id="walkthrough" class="card">
       <div class="player-header">
         <h2>App Walkthrough Video</h2>
-        <span>Play / Pause • Scrub Progress Bar • Skip ±5s • Speed Control</span>
+        <span>Click video or Play • Scrub Progress Bar • Skip ±5s • Speed Control</span>
       </div>
 
-      <video id="walkthroughVideo" controls playsinline preload="metadata" poster="media/screenshots/01-static.png">
+      <video id="walkthroughVideo" playsinline preload="metadata" poster="media/screenshots/01-static.png" aria-label="DuskWall walkthrough video">
         <source src="https://raw.githubusercontent.com/pritamlone/DuskWall/main/docs/media/duskwall-walkthrough.mp4" type="video/mp4" />
         <source src="media/duskwall-walkthrough.mp4" type="video/mp4" />
         Your browser does not support HTML5 video playback.
@@ -225,7 +264,7 @@
         </div>
 
         <div class="speed-group" aria-label="Playback speed">
-          <button class="btn speed-btn active" data-speed="1" type="button">1× </button>
+          <button class="btn speed-btn active" data-speed="1" type="button">1×</button>
           <button class="btn speed-btn" data-speed="1.5" type="button">1.5×</button>
           <button class="btn speed-btn" data-speed="2" type="button">2×</button>
         </div>
@@ -234,6 +273,47 @@
       <div class="links-row">
         <a class="link-btn primary" href="https://github.com/pritamlone/DuskWall/releases/tag/v1.0.0">Download APK Release (v1.0.0)</a>
         <a class="link-btn" href="https://github.com/pritamlone/DuskWall">View GitHub Repository</a>
+      </div>
+    </section>
+
+    <section id="credits" class="card credits-card">
+      <h2>Credits &amp; Open-Source Acknowledgments</h2>
+      <p class="credits-sub">
+        <strong>DuskWall</strong> is proprietary software developed by <strong>Pritam Ramesh Lone</strong>, built with these open-source libraries, SDKs, and developer platforms:
+      </p>
+      <div class="credits-grid">
+        <div class="credit-item">
+          <a href="https://github.com/JetBrains/kotlin" target="_blank" rel="noopener">Kotlin, Compose Compiler &amp; Kotlinx</a>
+          <div class="credit-meta">JetBrains &amp; Contributors • Apache-2.0</div>
+        </div>
+        <div class="credit-item">
+          <a href="https://developer.android.com/jetpack" target="_blank" rel="noopener">Android Jetpack &amp; Compose Material 3</a>
+          <div class="credit-meta">Google / AOSP (Navigation, Room, DataStore, WorkManager, Glance) • Apache-2.0</div>
+        </div>
+        <div class="credit-item">
+          <a href="https://github.com/androidx/media" target="_blank" rel="noopener">AndroidX Media3 (ExoPlayer)</a>
+          <div class="credit-meta">Google / Android Media Team • Apache-2.0</div>
+        </div>
+        <div class="credit-item">
+          <a href="https://github.com/google/ksp" target="_blank" rel="noopener">KSP (Kotlin Symbol Processing)</a>
+          <div class="credit-meta">Google • Apache-2.0</div>
+        </div>
+        <div class="credit-item">
+          <a href="https://github.com/coil-kt/coil" target="_blank" rel="noopener">Coil 3</a>
+          <div class="credit-meta">Colin White &amp; Coil Contributors • Apache-2.0</div>
+        </div>
+        <div class="credit-item">
+          <a href="https://github.com/square/retrofit" target="_blank" rel="noopener">Retrofit &amp; OkHttp</a>
+          <div class="credit-meta">Square, Inc. • Apache-2.0</div>
+        </div>
+        <div class="credit-item">
+          <a href="https://github.com/junit-team/junit4" target="_blank" rel="noopener">JUnit 4</a>
+          <div class="credit-meta">JUnit Team • EPL-1.0</div>
+        </div>
+        <div class="credit-item">
+          <a href="https://unsplash.com/developers" target="_blank" rel="noopener">Unsplash API &amp; Cloudflare Workers</a>
+          <div class="credit-meta">Unsplash Developer Platform &amp; Cloudflare (optional discovery/proxy)</div>
+        </div>
       </div>
     </section>
 
@@ -252,6 +332,10 @@
       const timeLabel = document.getElementById('timeLabel');
       const speedBtns = document.querySelectorAll('.speed-btn');
 
+      // Enforce custom controls only across Safari/WebKit and Chromium browsers
+      video.controls = false;
+      video.removeAttribute('controls');
+
       let isSeeking = false;
 
       function fmt(sec) {
@@ -265,6 +349,14 @@
         playPauseBtn.textContent = video.paused ? 'Play' : 'Pause';
       }
 
+      function togglePlayback() {
+        if (video.paused) {
+          video.play().catch(function () {});
+        } else {
+          video.pause();
+        }
+      }
+
       function syncTime() {
         const dur = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 53;
         if (!isSeeking) {
@@ -273,13 +365,8 @@
         timeLabel.textContent = fmt(video.currentTime) + ' / ' + fmt(dur);
       }
 
-      playPauseBtn.addEventListener('click', function () {
-        if (video.paused) {
-          video.play().catch(function () {});
-        } else {
-          video.pause();
-        }
-      });
+      video.addEventListener('click', togglePlayback);
+      playPauseBtn.addEventListener('click', togglePlayback);
 
       back5Btn.addEventListener('click', function () {
         video.currentTime = Math.max(0, video.currentTime - 5);

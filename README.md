@@ -35,6 +35,7 @@
   <a href="#features">Features</a> •
   <a href="#privacy--architecture">Privacy &amp; Architecture</a> •
   <a href="#build-from-source">Build</a> •
+  <a href="#credits">Credits</a> •
   <a href="#license">License</a>
 </p>
 
@@ -202,6 +203,26 @@ Designed around a minimal, dark-first studio interface, DuskWall eliminates batt
    Outputs:
    - `app/build/outputs/apk/debug/DuskWall-v1.0.0-debug.apk`
    - `app/build/outputs/apk/release/DuskWall-v1.0.0-release.apk`
+
+---
+
+<h2 id="credits">Credits &amp; Open-Source Acknowledgments</h2>
+
+**DuskWall** (`com.duskwall.app`) is designed and built by **Pritam Ramesh Lone** ([`@pritamlone`](https://github.com/pritamlone)). We gratefully acknowledge the following open-source libraries, toolchains, and services used to build and test DuskWall (all open-source dependencies remain under their respective upstream licenses):
+
+| Project / Tool | Authors / Maintainers | Purpose in DuskWall | License |
+| :--- | :--- | :--- | :--- |
+| [**Kotlin**, **Compose Compiler**, **Kotlinx Serialization**, &amp; **Coroutines Test**](https://github.com/JetBrains/kotlin) | [JetBrains](https://github.com/JetBrains) | Core language (`2.1.10`), JSON DTO serialization (`1.8.0`), coroutine unit testing (`1.10.1`) | Apache-2.0 |
+| [**Android Gradle Plugin (`8.8.2`)** &amp; **Android SDK (`compileSdk 35`)**](https://developer.android.com/build) | Google / Android | Build system, R8 shrinking, resource optimization, Edge-to-Edge APIs | Apache-2.0 |
+| [**KSP (Kotlin Symbol Processing)**](https://github.com/google/ksp) | Google | Annotation processing for Room database (`2.1.10-1.0.31`) | Apache-2.0 |
+| [**Jetpack Compose BOM (`2025.02.00`)**, **Material 3**, &amp; **Material Icons Extended**](https://developer.android.com/compose) | Google / Android Jetpack | Declarative UI, Dynamic Color theming, Material iconography | Apache-2.0 |
+| [**AndroidX Core KTX**, **Activity Compose**, **Lifecycle**, &amp; **Navigation Compose**](https://github.com/androidx/androidx) | Google / Android Jetpack | Modern activity/lifecycle/ViewModel (`SavedStateHandle`) &amp; screen navigation | Apache-2.0 |
+| [**AndroidX DataStore**, **Room (`2.6.1`)**, **WorkManager (`2.10.0`)**, **DocumentFile**, &amp; **Glance (`1.1.1`)**](https://github.com/androidx/androidx) | Google / Android Jetpack | Local preferences, bookmark/history SQLite DB, expedited background sync, SAF folders, app widget | Apache-2.0 |
+| [**AndroidX Media3 / ExoPlayer (`1.5.1`)**](https://github.com/androidx/media) | Google / Android Media Team | Hardware-accelerated video decoding &amp; `WallpaperService` playback | Apache-2.0 |
+| [**Coil 3 (`coil-compose`, `coil-network-okhttp`, `3.1.0`)**](https://github.com/coil-kt/coil) | Colin White &amp; Coil Contributors | Asynchronous image loading &amp; caching | Apache-2.0 |
+| [**Retrofit (`2.11.0`)** &amp; **OkHttp (`4.12.0`)**](https://github.com/square/retrofit) | [Square, Inc.](https://github.com/square) | Type-safe HTTPS client &amp; Kotlinx Serialization converter (`converter-kotlinx-serialization`, `logging-interceptor`) | Apache-2.0 |
+| [**JUnit 4 (`4.13.2`)**](https://github.com/junit-team/junit4) | JUnit Team | JVM unit test runner | EPL-1.0 |
+| [**Unsplash API**](https://unsplash.com/developers) &amp; [**Cloudflare Workers**](https://workers.cloudflare.com/) | Unsplash &amp; Cloudflare | Optional photography discovery with photographer attribution &amp; serverless proxy template (`unsplash-proxy/`) | Unsplash API Guidelines |
 
 ---
 
