@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DuskWall — Walkthrough &amp; Pre-Release Downloads</title>
+  <link rel="icon" type="image/png" href="media/duskwall-icon.png" />
+  <style>
+    :root {
+      --bg: #0b0d14;
+      --surface: #121521;
+      --surface-elevated: #181c2b;
+      --border: rgba(255, 255, 255, 0.10);
+      --text: #f4f6fc;
+      --muted: #a6b0ca;
+      --sun: #f5b971;
+      --moon: #9bb1ff;
+      --mint: #5ce08b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: radial-gradient(circle at 18% 8%, rgba(245, 185, 113, 0.10), transparent 38%),
+                  radial-gradient(circle at 84% 12%, rgba(155, 177, 255, 0.12), transparent 42%),
+                  var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      padding: 32px 18px 64px;
+    }
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+    }
+    .hero {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      background: linear-gradient(145deg, rgba(24, 28, 43, 0.92), rgba(14, 16, 24, 0.96));
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 24px 28px;
+      margin-bottom: 28px;
+    }
+    .hero img {
+      width: 72px;
+      height: 72px;
+      border-radius: 18px;
+      flex-shrink: 0;
+    }
+    .hero h1 {
+      margin: 0 0 4px;
+      font-size: 1.9rem;
+      letter-spacing: -0.02em;
+    }
+    .hero p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.98rem;
+    }
+    .notice {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(245, 185, 113, 0.12);
+      border: 1px solid rgba(245, 185, 113, 0.35);
+      color: var(--sun);
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .player-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      margin-bottom: 28px;
+    }
+    .player-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .player-header h2 {
+      margin: 0;
+      font-size: 1.2rem;
+    }
+    .player-header span {
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+    video {
+      width: 100%;
+      max-height: 70vh;
+      border-radius: 16px;
+      background: #000;
+      display: block;
+    }
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-top: 14px;
+      padding: 12px 14px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+    }
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      padding: 7px 13px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .btn:hover {
+      background: rgba(155, 177, 255, 0.16);
+      border-color: rgba(155, 177, 255, 0.45);
+    }
+    .btn-primary {
+      background: rgba(155, 177, 255, 0.20);
+      border-color: rgba(155, 177, 255, 0.50);
+      color: #dce4ff;
+    }
+    .seek-wrap {
+      flex: 1;
+      min-width: 180px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    input[type="range"] {
+      flex: 1;
+      accent-color: var(--moon);
+      cursor: pointer;
+    }
+    .time-label {
+      font-variant-numeric: tabular-nums;
+      font-size: 0.82rem;
+      color: var(--muted);
+      min-width: 86px;
+      text-align: right;
+    }
+    .speed-group {
+      display: flex;
+      gap: 6px;
+    }
+    .speed-group .btn.active {
+      background: rgba(245, 185, 113, 0.22);
+      border-color: rgba(245, 185, 113, 0.60);
+      color: var(--sun);
+    }
+    .links-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 16px;
+    }
+    .link-btn {
+      text-decoration: none;
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      border: 1px solid var(--border);
+      color: var(--text);
+      background: var(--surface);
+    }
+    .link-btn.primary {
+      background: linear-gradient(135deg, rgba(155, 177, 255, 0.24), rgba(245, 185, 113, 0.20));
+      border-color: rgba(155, 177, 255, 0.45);
+    }
+    footer {
+      margin-top: 36px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.84rem;
+    }
+    @media (max-width: 640px) {
+      .hero { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <section class="hero">
+      <img src="media/duskwall-icon.png" alt="DuskWall App Icon" />
+      <div>
+        <h1>DuskWall</h1>
+        <p>Theme-Aware Light &amp; Dark Static + Live Video Wallpaper Engine for Android</p>
+        <span class="notice">Pre-Release — Not on Google Play Store yet</span>
+      </div>
+    </section>
+
+    <section id="walkthrough" class="player-card">
+      <div class="player-header">
+        <h2>App Walkthrough Video</h2>
+        <span>Play / Pause • Scrub Progress Bar • Skip ±5s • Speed Control</span>
+      </div>
+
+      <video id="walkthroughVideo" controls playsinline preload="metadata" poster="media/screenshots/01-static.png">
+        <source src="https://raw.githubusercontent.com/pritamlone/DuskWall/main/docs/media/duskwall-walkthrough.mp4" type="video/mp4" />
+        <source src="media/duskwall-walkthrough.mp4" type="video/mp4" />
+        Your browser does not support HTML5 video playback.
+      </video>
+
+      <div class="controls-bar">
+        <button id="playPauseBtn" class="btn btn-primary" type="button">Play</button>
+        <button id="back5Btn" class="btn" type="button">↺ -5s</button>
+        <button id="fwd5Btn" class="btn" type="button">+5s ↻</button>
+
+        <div class="seek-wrap">
+          <input id="seekBar" type="range" min="0" max="1000" value="0" aria-label="Video progress bar" />
+          <span id="timeLabel" class="time-label">0:00 / 0:53</span>
+        </div>
+
+        <div class="speed-group" aria-label="Playback speed">
+          <button class="btn speed-btn active" data-speed="1" type="button">1× </button>
+          <button class="btn speed-btn" data-speed="1.5" type="button">1.5×</button>
+          <button class="btn speed-btn" data-speed="2" type="button">2×</button>
+        </div>
+      </div>
+
+      <div class="links-row">
+        <a class="link-btn primary" href="https://github.com/pritamlone/DuskWall/releases/tag/v1.0.0">Download APK Release (v1.0.0)</a>
+        <a class="link-btn" href="https://github.com/pritamlone/DuskWall">View GitHub Repository</a>
+      </div>
+    </section>
+
+    <footer>
+      Copyright &copy; 2026 Pritam Ramesh Lone. All Rights Reserved.
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const video = document.getElementById('walkthroughVideo');
+      const playPauseBtn = document.getElementById('playPauseBtn');
+      const back5Btn = document.getElementById('back5Btn');
+      const fwd5Btn = document.getElementById('fwd5Btn');
+      const seekBar = document.getElementById('seekBar');
+      const timeLabel = document.getElementById('timeLabel');
+      const speedBtns = document.querySelectorAll('.speed-btn');
+
+      let isSeeking = false;
+
+      function fmt(sec) {
+        if (!Number.isFinite(sec) || sec < 0) return '0:00';
+        const m = Math.floor(sec / 60);
+        const s = Math.floor(sec % 60);
+        return m + ':' + String(s).padStart(2, '0');
+      }
+
+      function syncPlayLabel() {
+        playPauseBtn.textContent = video.paused ? 'Play' : 'Pause';
+      }
+
+      function syncTime() {
+        const dur = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 53;
+        if (!isSeeking) {
+          seekBar.value = String(Math.round((video.currentTime / dur) * 1000));
+        }
+        timeLabel.textContent = fmt(video.currentTime) + ' / ' + fmt(dur);
+      }
+
+      playPauseBtn.addEventListener('click', function () {
+        if (video.paused) {
+          video.play().catch(function () {});
+        } else {
+          video.pause();
+        }
+      });
+
+      back5Btn.addEventListener('click', function () {
+        video.currentTime = Math.max(0, video.currentTime - 5);
+      });
+
+      fwd5Btn.addEventListener('click', function () {
+        const dur = Number.isFinite(video.duration) ? video.duration : 53;
+        video.currentTime = Math.min(dur, video.currentTime + 5);
+      });
+
+      seekBar.addEventListener('input', function () {
+        isSeeking = true;
+        const dur = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 53;
+        const target = (Number(seekBar.value) / 1000) * dur;
+        timeLabel.textContent = fmt(target) + ' / ' + fmt(dur);
+      });
+
+      seekBar.addEventListener('change', function () {
+        const dur = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 53;
+        video.currentTime = (Number(seekBar.value) / 1000) * dur;
+        isSeeking = false;
+      });
+
+      speedBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const speed = Number(btn.getAttribute('data-speed')) || 1;
+          video.playbackRate = speed;
+          speedBtns.forEach(function (b) { b.classList.remove('active'); });
+          btn.classList.add('active');
+        });
+      });
+
+      video.addEventListener('play', syncPlayLabel);
+      video.addEventListener('pause', syncPlayLabel);
+      video.addEventListener('loadedmetadata', syncTime);
+      video.addEventListener('timeupdate', syncTime);
+      syncPlayLabel();
+      syncTime();
+    })();
+  </script>
+</body>
+</html>

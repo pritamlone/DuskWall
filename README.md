@@ -54,15 +54,21 @@ Designed around a minimal, dark-first studio interface, DuskWall eliminates batt
 
 <div align="center">
 
-<a href="https://github.com/pritamlone/DuskWall/blob/main/docs/media/duskwall-walkthrough.mp4">
-  <img src="docs/media/walkthrough-preview.gif" alt="DuskWall App Walkthrough Preview" width="88%" />
+<a href="https://pritamlone.github.io/DuskWall/#walkthrough">
+  <img src="docs/media/walkthrough-preview.gif" alt="DuskWall App Walkthrough Preview — Click to open interactive video player with Play/Pause and progress bar controls" width="88%" />
 </a>
 
 <p>
+  <a href="https://pritamlone.github.io/DuskWall/#walkthrough">
+    <img src="https://img.shields.io/badge/Watch_Interactive_Video-Play_%2F_Pause_%26_Seek_Controls-9BB1FF?style=for-the-badge&logo=youtube&logoColor=F5B971&labelColor=181C2B" alt="Watch Interactive Walkthrough Video" />
+  </a>
+</p>
+
+<p>
   <sub>
-    Click the animated preview above to play the full <strong>1080p Walkthrough Video</strong>
-    (<code>docs/media/duskwall-walkthrough.mp4</code>) or
-    <a href="https://github.com/pritamlone/DuskWall/raw/main/docs/media/duskwall-walkthrough.mp4">stream / download directly</a>.
+    Open the <a href="https://pritamlone.github.io/DuskWall/#walkthrough"><strong>Interactive Walkthrough Player</strong></a> for full <strong>Play / Pause, Progress Bar Scrubbing, ±5s Skip, and Speed Controls</strong>, or open
+    <a href="https://github.com/pritamlone/DuskWall/blob/main/docs/media/duskwall-walkthrough.mp4"><code>docs/media/duskwall-walkthrough.mp4</code></a>
+    (<a href="https://github.com/pritamlone/DuskWall/raw/main/docs/media/duskwall-walkthrough.mp4">direct 1080p MP4 stream</a>).
   </sub>
 </p>
 
