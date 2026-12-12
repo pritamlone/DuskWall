@@ -30,10 +30,16 @@ fun sanitizeGradleString(value: String?): String {
         .replace("\"", "\\\"")
 }
 
-val debugUnsplashAccessKey: String = sanitizeGradleString(
-    localProperties.getProperty("UNSPLASH_ACCESS_KEY")
-        ?: System.getenv("DUSKWALL_DEBUG_UNSPLASH_ACCESS_KEY")
-)
+val publicDebugApk: Boolean = (findProperty("publicDebugApk") as? String)?.toBoolean() == true
+
+val debugUnsplashAccessKey: String = if (publicDebugApk) {
+    ""
+} else {
+    sanitizeGradleString(
+        localProperties.getProperty("UNSPLASH_ACCESS_KEY")
+            ?: System.getenv("DUSKWALL_DEBUG_UNSPLASH_ACCESS_KEY")
+    )
+}
 
 val unsplashProxyBaseUrl: String = sanitizeGradleString(
     localProperties.getProperty("UNSPLASH_PROXY_BASE_URL")
