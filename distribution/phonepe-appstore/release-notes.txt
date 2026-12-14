@@ -1,0 +1,8 @@
+DuskWall v1.0.0 — Initial Release on PhonePe App Store
+
+• Automatic Light & Dark Mode Wallpaper Switching: Pair independent static images or MP4 live videos for Light Mode and Dark Mode.
+• Built-In Static & Live Editors: Crop, rotate, flip/mirror, adjust brightness/contrast/saturation/blur, trim video clips, and pinch-to-frame.
+• OLED Dark Mode Dimming (0%–60%): Smooth black scrim overlay to reduce night-time glare and save AMOLED battery.
+• Home, Lock, or Both Target Control: Strict Lock Screen static isolation keeps an active Home Screen live wallpaper untouched.
+• Folder Shuffle & Local Saved History: Rotate wallpapers from any selected folder using Android Photo Picker & Storage Access Framework—zero storage permissions required.
+• Battery-Safe & Audio-Safe Live Engine: Muted by default with Battery Saver auto-pause, smart external media/headset muting, and double-tap home screen pause/play.

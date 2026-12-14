@@ -1,0 +1,60 @@
+{
+  "store": "PhonePe App Store",
+  "packageName": "com.duskwall.app",
+  "appTitle": "DuskWall — Auto Light & Dark Wallpapers",
+  "shortDescription": "Auto-switch Light & Dark static and live video wallpapers with OLED dimming.",
+  "versionCode": 1,
+  "versionName": "1.0.0",
+  "minSdk": 26,
+  "targetSdk": 35,
+  "compileSdk": 35,
+  "category": "Personalization",
+  "subCategory": "Wallpapers & Customization",
+  "contentRating": "Everyone",
+  "price": "Free",
+  "containsAds": false,
+  "inAppPurchases": false,
+  "privacyPolicyUrl": "https://pritamlone.github.io/DuskWall/",
+  "supportUrl": "https://github.com/pritamlone/DuskWall/issues",
+  "websiteUrl": "https://pritamlone.github.io/DuskWall/",
+  "defaultLanguage": "en-IN",
+  "supportedLanguages": [
+    "en-IN",
+    "en-US"
+  ],
+  "keywords": [
+    "dark mode wallpaper",
+    "auto change wallpaper",
+    "light and dark wallpaper",
+    "live video wallpaper",
+    "oled wallpaper",
+    "amoled wallpaper",
+    "theme aware wallpaper",
+    "android personalization",
+    "lock screen wallpaper",
+    "wallpaper switcher"
+  ],
+  "permissions": {
+    "declared": [
+      "android.permission.SET_WALLPAPER",
+      "android.permission.INTERNET",
+      "android.permission.ACCESS_NETWORK_STATE",
+      "android.permission.RECEIVE_BOOT_COMPLETED",
+      "android.permission.POST_NOTIFICATIONS"
+    ],
+    "excludedRestricted": [
+      "READ_EXTERNAL_STORAGE",
+      "MANAGE_EXTERNAL_STORAGE",
+      "ACCESSIBILITY_SERVICE",
+      "SYSTEM_ALERT_WINDOW",
+      "REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"
+    ]
+  },
+  "dataSafety": {
+    "collectsPersonalData": false,
+    "sharesDataWithThirdParties": false,
+    "analyticsOrAdsSdks": false,
+    "storageModel": "On-device DataStore Preferences, Room SQLite, and Android Keystore AES encryption"
+  },
+  "license": "Proprietary — All Rights Reserved (Copyright (c) 2026 Pritam Ramesh Lone)"
+}
