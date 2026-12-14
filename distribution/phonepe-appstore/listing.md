@@ -15,7 +15,9 @@
 | **Primary Category** | Personalization |
 | **Content Rating** | Everyone / Rated 3+ (All Ages) |
 | **Pricing** | Free (No Ads, No In-App Purchases) |
-| **Privacy Policy & Website URL** | `https://pritamlone.github.io/DuskWall/` |
+| **Privacy Policy URL** | `https://pritamlone.github.io/DuskWall/privacy-policy.html` |
+| **Website URL** | `https://pritamlone.github.io/DuskWall/` |
+| **Support Email** | `duskwall.support@gmail.com` |
 | **Support URL** | `https://github.com/pritamlone/DuskWall/issues` |
 | **Source Policy** | Proprietary — All Rights Reserved |
 

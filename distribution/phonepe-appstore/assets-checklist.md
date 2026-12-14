@@ -48,10 +48,10 @@
 2. Select **Create App / Add Application** and enter package `com.duskwall.app`.
 3. Paste metadata from [`listing.md`](listing.md) / [`metadata.json`](metadata.json):
    - **App Name:** `DuskWall — Auto Light & Dark Wallpapers`
-   - **Short Description:** `Auto-switch Light & Dark static and live video wallpapers with OLED dimming.`
+   - **Short Description:** `Auto change dark mode wallpaper, live video & OLED dimming with theme sync.`
    - **Full Description:** Copy from `listing.md`
    - **Category:** `Personalization`
    - **What's New (`v1.0.0`):** Copy from [`release-notes.txt`](release-notes.txt)
-4. Set **Privacy Policy URL** to `https://pritamlone.github.io/DuskWall/` (or raw/blob link to [`docs/PRIVACY_POLICY.md`](../../docs/PRIVACY_POLICY.md)) and declare **Zero Personal Data Collection / No Ads / No IAP**.
+4. Set **Privacy Policy URL** to `https://pritamlone.github.io/DuskWall/privacy-policy.html` and declare **Zero Personal Data Collection / No Ads / No IAP**.
 5. Upload graphics from `distribution/phonepe-appstore/assets/icon/duskwall-store-icon-512.png`, `assets/feature-graphic/duskwall-feature-1024x500.png`, and selected screenshots from `docs/media/screenshots/`.
 6. Upload signed `app/build/outputs/apk/release/DuskWall-v1.0.0-release.apk`, confirm content rating (**Everyone / 3+**), and submit for review.

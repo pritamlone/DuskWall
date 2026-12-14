@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Policy — DuskWall (com.duskwall.app)</title>
+  <meta name="description" content="Privacy Policy for DuskWall (com.duskwall.app): zero personal data collection, local on-device wallpaper storage, minimal permissions, and optional Unsplash discovery disclosure." />
+  <meta name="author" content="Pritam Ramesh Lone" />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://pritamlone.github.io/DuskWall/privacy-policy.html" />
+  <link rel="icon" type="image/png" href="media/duskwall-icon.png" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="DuskWall" />
+  <meta property="og:url" content="https://pritamlone.github.io/DuskWall/privacy-policy.html" />
+  <meta property="og:title" content="Privacy Policy — DuskWall" />
+  <meta property="og:description" content="DuskWall is a privacy-first Android wallpaper utility with zero tracking, zero ads, and strictly local media storage." />
+  <meta property="og:image" content="https://pritamlone.github.io/DuskWall/media/duskwall-banner.png" />
+
+  <style>
+    :root {
+      --bg: #0B0E11;
+      --surface: #12161C;
+      --surface-elevated: #171C24;
+      --border: rgba(255, 255, 255, 0.10);
+      --text: #F4F6FC;
+      --muted: #A6B0CA;
+      --accent: #93B4F5;
+      --warm: #F5B971;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: radial-gradient(circle at 15% 5%, rgba(147, 180, 245, 0.10), transparent 36%),
+                  radial-gradient(circle at 85% 10%, rgba(245, 185, 113, 0.08), transparent 38%),
+                  var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      padding: 28px 18px 64px;
+    }
+    .container {
+      max-width: 860px;
+      margin: 0 auto;
+    }
+    .top-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      text-decoration: none;
+      color: var(--accent);
+      font-weight: 600;
+      font-size: 0.92rem;
+      padding: 8px 14px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+    .back-link:hover {
+      border-color: rgba(147, 180, 245, 0.45);
+      background: var(--surface-elevated);
+    }
+    .header-card {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 22px 26px;
+      margin-bottom: 22px;
+    }
+    .header-card img {
+      width: 60px;
+      height: 60px;
+      border-radius: 14px;
+      flex-shrink: 0;
+    }
+    .header-card h1 {
+      margin: 0 0 4px;
+      font-size: 1.7rem;
+      letter-spacing: -0.02em;
+    }
+    .meta {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    .policy-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 26px 28px;
+      margin-bottom: 18px;
+    }
+    h2 {
+      margin: 26px 0 10px;
+      font-size: 1.15rem;
+      color: var(--accent);
+      letter-spacing: -0.01em;
+    }
+    h2:first-child {
+      margin-top: 0;
+    }
+    p {
+      margin: 0 0 12px;
+      color: #E2E7F3;
+      font-size: 0.96rem;
+    }
+    ul {
+      margin: 8px 0 14px;
+      padding-left: 20px;
+    }
+    li {
+      margin-bottom: 8px;
+      color: #DCE2F0;
+      font-size: 0.95rem;
+    }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.86em;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      padding: 1px 6px;
+      border-radius: 6px;
+      color: var(--warm);
+    }
+    a {
+      color: var(--accent);
+    }
+    .highlight-box {
+      background: var(--surface-elevated);
+      border: 1px solid rgba(147, 180, 245, 0.25);
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin: 14px 0 18px;
+      font-size: 0.94rem;
+    }
+    footer {
+      margin-top: 28px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.84rem;
+    }
+    footer a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+    footer a:hover {
+      text-decoration: underline;
+    }
+    @media (max-width: 600px) {
+      .header-card { flex-direction: column; align-items: flex-start; }
+      .policy-card { padding: 20px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <nav class="top-nav" aria-label="Navigation">
+      <a class="back-link" href="./">&larr; Back to DuskWall Home</a>
+      <a class="back-link" href="https://github.com/pritamlone/DuskWall">GitHub Repository</a>
+    </nav>
+
+    <header class="header-card">
+      <img src="media/duskwall-icon.png" alt="DuskWall App Icon" />
+      <div>
+        <h1>Privacy Policy</h1>
+        <p class="meta">
+          <strong>App:</strong> DuskWall (<code>com.duskwall.app</code>) &bull;
+          <strong>Effective Date:</strong> December 2026 &bull;
+          <strong>Developer:</strong> Pritam Ramesh Lone
+        </p>
+      </div>
+    </header>
+
+    <main class="policy-card">
+      <h2>1. Zero Personal Data Collection &amp; No Tracking</h2>
+      <div class="highlight-box">
+        <strong>Summary:</strong> DuskWall collects, stores, sells, or transmits <strong>zero personal data</strong> to developer servers. The app contains no account sign-in, no advertising SDKs, no analytics trackers, no advertising IDs, and no crash telemetry uploads.
+      </div>
+      <p>
+        <strong>DuskWall</strong> (<code>com.duskwall.app</code>) is a privacy-first Android personalization utility built by <strong>Pritam Ramesh Lone</strong> to automatically synchronize your static and live video wallpapers with Android's Light and Dark system themes.
+      </p>
+
+      <h2>2. Local Media &amp; On-Device Storage</h2>
+      <ul>
+        <li><strong>Strictly On-Device Storage:</strong> Wallpapers, live video clips, folder selections, crop/dimming adjustments, and saved bookmarks stay locally on your device inside app-private storage, Jetpack DataStore Preferences, and a local Room SQLite database.</li>
+        <li><strong>No Broad Storage Permissions:</strong> DuskWall never requests <code>READ_EXTERNAL_STORAGE</code> or <code>MANAGE_EXTERNAL_STORAGE</code>. Media selection relies on Android's system Photo Picker and Storage Access Framework (<code>OpenDocument</code> / <code>OpenDocumentTree</code>), granting access only to the specific files or folders you choose.</li>
+        <li><strong>Easy Removal:</strong> You can clear any slot or saved item at any time inside DuskWall, or uninstall the app to remove all local app data permanently.</li>
+      </ul>
+
+      <h2>3. Optional Third-Party Service (Unsplash Discovery)</h2>
+      <p>
+        By default, production builds of DuskWall contain zero embedded API keys and operate completely offline with your local device media.
+      </p>
+      <ul>
+        <li><strong>Explicit User Action Only:</strong> If Unsplash discovery is enabled (via a configured edge proxy or a personal Unsplash Access Key you enter voluntarily), network requests are sent over HTTPS only when you browse, search, favorite, or apply a photo in the <strong>Discover</strong> or <strong>Saved &rarr; Unsplash</strong> tabs.</li>
+        <li><strong>Third-Party Terms:</strong> Any requests made to the Unsplash API are subject to <a href="https://unsplash.com/privacy" target="_blank" rel="noopener">Unsplash's Privacy Policy</a>.</li>
+        <li><strong>Local Caching &amp; Key Security:</strong> Downloaded Unsplash wallpapers are cached locally on your device for reliable Light/Dark theme switching. Any optional personal Access Key you enter is encrypted on-device using Android Keystore AES encryption.</li>
+      </ul>
+
+      <h2>4. Permissions &amp; Security</h2>
+      <p>DuskWall declares only minimal permissions strictly needed for core wallpaper functionality:</p>
+      <ul>
+        <li><code>SET_WALLPAPER</code> &amp; Live <code>WallpaperService</code>: Used solely to render and apply your chosen static images or MP4 live videos to your Home Screen, Lock Screen, or both.</li>
+        <li><strong>Media Picker &amp; Document Access:</strong> Uses Android system pickers so only user-selected images, videos, or folders are readable via persistable URI grants.</li>
+        <li><code>RECEIVE_BOOT_COMPLETED</code>: Used after device restart to reconcile your active Light/Dark wallpaper state.</li>
+        <li><code>INTERNET</code> &amp; <code>ACCESS_NETWORK_STATE</code>: Used exclusively if optional Unsplash discovery is enabled and invoked by you.</li>
+        <li><code>POST_NOTIFICATIONS</code> (Optional): Requested only if you opt in during setup for background wallpaper sync alerts.</li>
+      </ul>
+
+      <h2>5. Policy Updates</h2>
+      <p>
+        If DuskWall's privacy practices change in a future release, this Privacy Policy page and its effective date will be updated cleanly in the repository prior to distribution.
+      </p>
+
+      <h2>6. Contact Information</h2>
+      <p>
+        If you have questions or privacy inquiries regarding <strong>DuskWall</strong> (<code>com.duskwall.app</code>), please contact developer <strong>Pritam Ramesh Lone</strong> via:
+      </p>
+      <ul>
+        <li><strong>Support Email:</strong> <a href="mailto:duskwall.support@gmail.com">duskwall.support@gmail.com</a></li>
+        <li><strong>GitHub Issues:</strong> <a href="https://github.com/pritamlone/DuskWall/issues" target="_blank" rel="noopener">https://github.com/pritamlone/DuskWall/issues</a></li>
+      </ul>
+    </main>
+
+    <footer>
+      <a href="./">DuskWall Home</a> &bull;
+      <a href="https://github.com/pritamlone/DuskWall">GitHub Repository</a> &bull;
+      Copyright &copy; 2026 Pritam Ramesh Lone. All Rights Reserved.
+    </footer>
+  </div>
+</body>
+</html>
