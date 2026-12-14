@@ -6,7 +6,7 @@
 | :--- | :--- | :--- | :--- |
 | **App Icon** | `512 × 512` px, 32-bit PNG, max `1 MB`, no manual corner rounding | [`assets/icon/duskwall-store-icon-512.png`](assets/icon/duskwall-store-icon-512.png) | Unmasked full-bleed render matching `ic_launcher_background.xml` + `ic_launcher_foreground.xml` with motif centered inside safe area. |
 | **Feature Graphic** | `1024 × 500` px PNG/JPEG (no alpha) | [`assets/feature-graphic/duskwall-feature-1024x500.png`](assets/feature-graphic/duskwall-feature-1024x500.png) | High-contrast dusk banner showcasing DuskWall wordmark and core capabilities. |
-| **Phone Screenshots** | 2–8 screenshots (`JPEG` or opaque `PNG`, portrait 9:16 / mobile) | [`assets/screenshots/README.md`](assets/screenshots/README.md) → [`docs/media/screenshots/`](../../docs/media/screenshots/) | `01-static.png`, `02-live.png`, `03-discover.png`, `04-saved.png` (`1376 × 2981` px). See screenshot README note regarding optional Discover/Unsplash visibility. |
+| **Phone Screenshots** | 2–8 screenshots (`JPEG` or opaque `PNG`, portrait 9:16 / mobile) | [`assets/screenshots/`](assets/screenshots/README.md) (`01.jpeg`–`05.jpeg`) | `01.jpeg`–`05.jpeg` (`1530 × 2720` px store-ready JPEGs, synced with `docs/media/screenshots/`). See screenshot README note regarding optional Discover/Unsplash visibility. |
 | **Promo Video** | Optional MP4 walkthrough / YouTube or direct upload | [`assets/promo-video/README.md`](assets/promo-video/README.md) → [`docs/media/duskwall-walkthrough.mp4`](../../docs/media/duskwall-walkthrough.mp4) | `1920 × 1080` H.264 MP4 (`53s`, fast-start). |
 
 ---
@@ -52,6 +52,6 @@
    - **Full Description:** Copy from `listing.md`
    - **Category:** `Personalization`
    - **What's New (`v1.0.0`):** Copy from [`release-notes.txt`](release-notes.txt)
-4. Set **Privacy Policy URL** to `https://pritamlone.github.io/DuskWall/privacy-policy.html` and declare **Zero Personal Data Collection / No Ads / No IAP**.
-5. Upload graphics from `distribution/phonepe-appstore/assets/icon/duskwall-store-icon-512.png`, `assets/feature-graphic/duskwall-feature-1024x500.png`, and selected screenshots from `docs/media/screenshots/`.
+4. Set **Website URL** to `https://pritamlone.github.io/DuskWall/`, set **Privacy Policy URL** to `https://pritamlone.github.io/DuskWall/privacy-policy.html`, and declare **Zero Personal Data Collection / No Ads / No IAP**.
+5. Upload graphics from `distribution/phonepe-appstore/assets/icon/duskwall-store-icon-512.png`, `assets/feature-graphic/duskwall-feature-1024x500.png`, and `distribution/phonepe-appstore/assets/screenshots/01.jpeg`–`05.jpeg`.
 6. Upload signed `app/build/outputs/apk/release/DuskWall-v1.0.0-release.apk`, confirm content rating (**Everyone / 3+**), and submit for review.

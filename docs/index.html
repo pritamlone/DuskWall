@@ -38,7 +38,13 @@
     "url": "https://pritamlone.github.io/DuskWall/",
     "downloadUrl": "https://github.com/pritamlone/DuskWall/releases/tag/v1.0.0",
     "image": "https://pritamlone.github.io/DuskWall/media/duskwall-icon.png",
-    "screenshot": "https://pritamlone.github.io/DuskWall/media/screenshots/01-static.png",
+    "screenshot": [
+      "https://pritamlone.github.io/DuskWall/media/screenshots/01.jpeg",
+      "https://pritamlone.github.io/DuskWall/media/screenshots/02.jpeg",
+      "https://pritamlone.github.io/DuskWall/media/screenshots/03.jpeg",
+      "https://pritamlone.github.io/DuskWall/media/screenshots/04.jpeg",
+      "https://pritamlone.github.io/DuskWall/media/screenshots/05.jpeg"
+    ],
     "description": "Automatic Light and Dark mode static and live video wallpaper app for Android built with Kotlin and Jetpack Compose, featuring OLED dimming and Home/Lock target isolation.",
     "author": {
       "@type": "Person",
@@ -138,7 +144,7 @@
 
     .screens-grid {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(5, minmax(0, 1fr));
       gap: 12px;
     }
 
@@ -210,6 +216,11 @@
       }
       .screens-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .screens-grid .screen-card:last-child:nth-child(odd) {
+        grid-column: 1 / -1;
+        width: calc(50% - 6px);
+        justify-self: center;
       }
     }
 
@@ -418,7 +429,7 @@
         <span>Click video or Play • Scrub Progress Bar • Skip ±5s • Speed Control</span>
       </div>
 
-      <video id="walkthroughVideo" playsinline preload="metadata" poster="media/screenshots/01-static.png" aria-label="DuskWall walkthrough video">
+      <video id="walkthroughVideo" playsinline preload="metadata" poster="media/screenshots/01.jpeg" aria-label="DuskWall walkthrough video">
         <source src="media/duskwall-walkthrough.mp4" type="video/mp4" />
         Your browser does not support HTML5 video playback.
       </video>
@@ -488,24 +499,28 @@
     <section class="section-card" id="screenshots" aria-label="App Screenshots">
       <div class="section-header">
         <h2>Interface Preview</h2>
-        <span>Static &bull; Live &bull; Discover &bull; Saved</span>
+        <span>Static &bull; Live &bull; Discover &bull; Local Library &bull; Cloud Vault</span>
       </div>
       <div class="screens-grid">
         <figure class="screen-card">
-          <img src="media/screenshots/01-static.png" alt="DuskWall Static wallpaper screen" loading="lazy" />
-          <figcaption>Static Studio</figcaption>
+          <img src="media/screenshots/01.jpeg" alt="DuskWall Dual Light and Dark Wallpapers screen with OLED dimming" loading="lazy" />
+          <figcaption>Static Pairs</figcaption>
         </figure>
         <figure class="screen-card">
-          <img src="media/screenshots/02-live.png" alt="DuskWall Live video wallpaper screen" loading="lazy" />
+          <img src="media/screenshots/02.jpeg" alt="DuskWall Live Video Wallpapers muted dual engine screen" loading="lazy" />
           <figcaption>Live Video Engine</figcaption>
         </figure>
         <figure class="screen-card">
-          <img src="media/screenshots/03-discover.png" alt="DuskWall Discover Unsplash screen" loading="lazy" />
-          <figcaption>Discover Pairs</figcaption>
+          <img src="media/screenshots/03.jpeg" alt="DuskWall Explore Curated Unsplash Images screen" loading="lazy" />
+          <figcaption>Discover Feed</figcaption>
         </figure>
         <figure class="screen-card">
-          <img src="media/screenshots/04-saved.png" alt="DuskWall Saved library screen" loading="lazy" />
-          <figcaption>Saved &amp; Favorites</figcaption>
+          <img src="media/screenshots/04.jpeg" alt="DuskWall Organized Local and Cloud Library screen" loading="lazy" />
+          <figcaption>Local Library</figcaption>
+        </figure>
+        <figure class="screen-card">
+          <img src="media/screenshots/05.jpeg" alt="DuskWall Curated OLED and Cloud Vault Saved Unsplash screen" loading="lazy" />
+          <figcaption>OLED &amp; Cloud Vault</figcaption>
         </figure>
       </div>
     </section>

@@ -82,24 +82,27 @@ Designed as a responsive **Jetpack Compose wallpaper engine**, DuskWall pairs hi
 <table>
   <thead>
     <tr>
-      <th align="center">Static Studio</th>
+      <th align="center">Static Pairs</th>
       <th align="center">Live Video Engine</th>
       <th align="center">Discover <em>(Optional)</em></th>
-      <th align="center">Saved &amp; Favorites</th>
+      <th align="center">Local Library</th>
+      <th align="center">OLED &amp; Cloud Vault</th>
     </tr>
   </thead>
   <tbody>
     <tr>
-      <td align="center"><img src="docs/media/screenshots/01-static.png" width="210" alt="DuskWall Static tab" /></td>
-      <td align="center"><img src="docs/media/screenshots/02-live.png" width="210" alt="DuskWall Live tab" /></td>
-      <td align="center"><img src="docs/media/screenshots/03-discover.png" width="210" alt="DuskWall Discover tab" /></td>
-      <td align="center"><img src="docs/media/screenshots/04-saved.png" width="210" alt="DuskWall Saved tab" /></td>
+      <td align="center"><img src="docs/media/screenshots/01.jpeg" width="165" alt="DuskWall Dual Light and Dark Wallpapers screen" /></td>
+      <td align="center"><img src="docs/media/screenshots/02.jpeg" width="165" alt="DuskWall Live Video Wallpapers screen" /></td>
+      <td align="center"><img src="docs/media/screenshots/03.jpeg" width="165" alt="DuskWall Explore Curated Unsplash Images screen" /></td>
+      <td align="center"><img src="docs/media/screenshots/04.jpeg" width="165" alt="DuskWall Organized Local and Cloud Library screen" /></td>
+      <td align="center"><img src="docs/media/screenshots/05.jpeg" width="165" alt="DuskWall Curated OLED and Cloud Vault screen" /></td>
     </tr>
     <tr>
-      <td align="center"><sub>Split Light/Dark slots, image editor, target selector &amp; OLED dimming</sub></td>
-      <td align="center"><sub>Dual video slots, trim, pinch-crop, rotate/mirror &amp; audio policy</sub></td>
-      <td align="center"><sub>Curated Unsplash themes when proxy or personal key is configured</sub></td>
-      <td align="center"><sub>Local history &amp; bookmarks with expandable Favorites filters</sub></td>
+      <td align="center"><sub>Independent Light/Dark static slots, editor &amp; OLED dimming</sub></td>
+      <td align="center"><sub>Muted dual video slots, Fill/Fit scaling, trim &amp; framing</sub></td>
+      <td align="center"><sub>Curated Unsplash feeds when proxy or key is configured</sub></td>
+      <td align="center"><sub>Saved Light/Dark local pairs &amp; Favorites filter</sub></td>
+      <td align="center"><sub>Curated OLED &amp; Unsplash vault with attribution</sub></td>
     </tr>
   </tbody>
 </table>

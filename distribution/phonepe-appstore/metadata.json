@@ -21,6 +21,13 @@
   "supportEmail": "duskwall.support@gmail.com",
   "supportUrl": "https://github.com/pritamlone/DuskWall/issues",
   "websiteUrl": "https://pritamlone.github.io/DuskWall/",
+  "screenshots": [
+    "assets/screenshots/01.jpeg",
+    "assets/screenshots/02.jpeg",
+    "assets/screenshots/03.jpeg",
+    "assets/screenshots/04.jpeg",
+    "assets/screenshots/05.jpeg"
+  ],
   "defaultLanguage": "en-IN",
   "supportedLanguages": [
     "en-IN",
