@@ -80,11 +80,11 @@ Designed as a responsive **Jetpack Compose wallpaper engine**, DuskWall pairs hi
 <h2 id="screenshots">Screenshots</h2>
 
 <p align="center">
-  <a href="docs/media/screenshots/01.jpeg"><img src="docs/media/screenshots/01.jpeg" width="165" alt="DuskWall Dual Light and Dark Wallpapers screen" /></a>
-  <a href="docs/media/screenshots/02.jpeg"><img src="docs/media/screenshots/02.jpeg" width="165" alt="DuskWall Live Video Wallpapers screen" /></a>
-  <a href="docs/media/screenshots/03.jpeg"><img src="docs/media/screenshots/03.jpeg" width="165" alt="DuskWall Explore Curated Unsplash Images screen" /></a>
-  <a href="docs/media/screenshots/04.jpeg"><img src="docs/media/screenshots/04.jpeg" width="165" alt="DuskWall Organized Local and Cloud Library screen" /></a>
-  <a href="docs/media/screenshots/05.jpeg"><img src="docs/media/screenshots/05.jpeg" width="165" alt="DuskWall Curated OLED and Cloud Vault screen" /></a>
+  <a href="docs/media/screenshots/01.jpeg"><img src="docs/media/screenshots/01.jpeg" width="150" alt="DuskWall Dual Light and Dark Wallpapers screen" /></a>
+  <a href="docs/media/screenshots/02.jpeg"><img src="docs/media/screenshots/02.jpeg" width="150" alt="DuskWall Live Video Wallpapers screen" /></a>
+  <a href="docs/media/screenshots/03.jpeg"><img src="docs/media/screenshots/03.jpeg" width="150" alt="DuskWall Explore Curated Unsplash Images screen" /></a>
+  <a href="docs/media/screenshots/04.jpeg"><img src="docs/media/screenshots/04.jpeg" width="150" alt="DuskWall Organized Local and Cloud Library screen" /></a>
+  <a href="docs/media/screenshots/05.jpeg"><img src="docs/media/screenshots/05.jpeg" width="150" alt="DuskWall Curated OLED and Cloud Vault screen" /></a>
 </p>
 
 1. **Static Pairs** — Independent Light/Dark static slots, built-in image editor, target selector, and OLED dimming.
@@ -99,10 +99,10 @@ Designed as a responsive **Jetpack Compose wallpaper engine**, DuskWall pairs hi
 
 > Pre-built signed Android APKs are available directly through **GitHub Releases**:
 
-| Build Variant | Recommended For | Download |
-| :--- | :--- | :--- |
-| **`DuskWall-v1.0.0-release.apk`** | **Daily use** — R8 minified, resource-shrunk, signed release build | [**Download Release APK**](https://github.com/pritamlone/DuskWall/releases/latest) |
-| **`DuskWall-v1.0.0-debug.apk`** | **Testing & diagnostics** — Unminified debug build | [**Download Debug APK**](https://github.com/pritamlone/DuskWall/releases/latest) |
+| APK Release | Recommended For |
+| :--- | :--- |
+| [**`DuskWall-v1.0.0-release.apk`**](https://github.com/pritamlone/DuskWall/releases/latest) | **Daily use** — R8-shrunk, signed release build |
+| [**`DuskWall-v1.0.0-debug.apk`**](https://github.com/pritamlone/DuskWall/releases/latest) | **Testing** — Unminified debug build |
 
 ---
 
