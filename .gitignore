@@ -9,8 +9,12 @@
 **/.cxx/
 *.apk
 *.aab
+*.apks
 *.ap_
 *.dex
+
+# Local release artifact backups
+releases/
 
 # IDE & OS files
 *.iml
