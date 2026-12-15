@@ -101,8 +101,9 @@ Designed as a responsive **Jetpack Compose wallpaper engine**, DuskWall pairs hi
 
 | APK Release | Recommended For |
 | :--- | :--- |
-| [**`DuskWall-v2.0.0-release.apk`**](https://github.com/pritamlone/DuskWall/releases/latest) | **Daily use** — R8-shrunk, signed release build |
-| [**`SHA256SUMS.txt`**](https://github.com/pritamlone/DuskWall/releases/latest) | **Verification** — SHA-256 integrity checksums |
+| [**`DuskWall-v2.0.0-release.apk`**](https://github.com/pritamlone/DuskWall/releases/latest/download/DuskWall-v2.0.0-release.apk) | **Daily use** — R8-shrunk, signed release build |
+| [**`DuskWall-v2.0.0-debug.apk`**](https://github.com/pritamlone/DuskWall/releases/latest/download/DuskWall-v2.0.0-debug.apk) | **Testing** — Unminified debug build |
+| [**`SHA256SUMS.txt`**](https://github.com/pritamlone/DuskWall/releases/latest/download/SHA256SUMS.txt) | **Verification** — SHA-256 checksums for all artifacts |
 
 ---
 
