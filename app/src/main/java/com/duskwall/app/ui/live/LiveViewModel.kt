@@ -18,15 +18,18 @@ import com.duskwall.app.domain.model.LocalMediaType
 import com.duskwall.app.domain.model.ThemeMode
 import com.duskwall.app.domain.model.VideoPlaybackSpeed
 import com.duskwall.app.domain.model.VideoScalingMode
+import com.duskwall.app.domain.model.VideoSlotConfig
 import com.duskwall.app.domain.model.WallpaperTarget
 import com.duskwall.app.service.DuskWallLiveService
 import com.duskwall.app.wallpaper.ThemeDetectionManager
 import com.duskwall.app.wallpaper.WallpaperEngine
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.concurrent.ConcurrentHashMap
 
 data class LiveUiState(
     val preferences: DuskWallPreferences = DuskWallPreferences(),
@@ -38,7 +41,8 @@ data class LiveUiState(
     val previewMode: ThemeMode = ThemeMode.DARK,
     val editingTrimCropMode: ThemeMode? = null,
     val isProcessing: Boolean = false,
-    val statusMessage: String? = null
+    val statusMessage: String? = null,
+    val thumbnailRevision: Int = 0
 )
 
 class LiveViewModel(
@@ -59,6 +63,7 @@ class LiveViewModel(
         )
     )
     val uiState: StateFlow<LiveUiState> = _uiState.asStateFlow()
+    private val attemptedThumbnailRepairs = ConcurrentHashMap.newKeySet<String>()
 
     init {
         viewModelScope.launch {
@@ -70,6 +75,41 @@ class LiveViewModel(
                         liveAudioVolumeSlider = prefs.liveAudioVolume
                     )
                 }
+                maybeRepairSlotThumbnail(ThemeMode.LIGHT, prefs.liveLightSlot)
+                maybeRepairSlotThumbnail(ThemeMode.DARK, prefs.liveDarkSlot)
+            }
+        }
+    }
+
+    private fun maybeRepairSlotThumbnail(mode: ThemeMode, slot: VideoSlotConfig) {
+        val videoUriStr = slot.videoUri?.takeIf { it.isNotBlank() } ?: return
+        viewModelScope.launch(Dispatchers.IO) {
+            if (videoMetadataInspector.isThumbnailValid(slot.thumbnailUri)) return@launch
+            val repairKey = "${mode.name}:$videoUriStr"
+            if (!attemptedThumbnailRepairs.add(repairKey)) return@launch
+            val parsedUri = runCatching { Uri.parse(videoUriStr) }.getOrNull() ?: return@launch
+            val meta = videoMetadataInspector.inspect(parsedUri)
+            if (meta.thumbnailUri != null || (meta.durationMs != null && slot.durationMs == null)) {
+                preferencesRepository.updateVideoSlotMetadata(
+                    mode = mode,
+                    expectedVideoUri = videoUriStr,
+                    thumbnailUri = meta.thumbnailUri,
+                    durationMs = meta.durationMs,
+                    width = meta.width,
+                    height = meta.height
+                )
+                if (localWallpaperRepository.isSavedInLocalHistory(videoUriStr)) {
+                    localWallpaperRepository.recordLocalWallpaper(
+                        uri = parsedUri,
+                        isPersistableUri = false,
+                        mediaType = LocalMediaType.VIDEO,
+                        thumbnailUri = meta.thumbnailUri,
+                        durationMs = meta.durationMs,
+                        width = meta.width,
+                        height = meta.height
+                    )
+                }
+                _uiState.update { it.copy(thumbnailRevision = it.thumbnailRevision + 1) }
             }
         }
     }

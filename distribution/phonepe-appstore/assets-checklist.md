@@ -18,16 +18,16 @@
   ./gradlew testDebugUnitTest assembleRelease --no-daemon
   ```
   Verify output exists at:
-  `app/build/outputs/apk/release/DuskWall-v1.0.0-release.apk`
+  `app/build/outputs/apk/release/DuskWall-v2.0.0-release.apk`
   *(Optional bundle if requested by console: `./gradlew bundleRelease`)*
 - [ ] **Verify APK Signature & Package Identity:**
   ```bash
-  apksigner verify --verbose app/build/outputs/apk/release/DuskWall-v1.0.0-release.apk
+  apksigner verify --verbose app/build/outputs/apk/release/DuskWall-v2.0.0-release.apk
   ```
   Confirm:
   - Package Name (`applicationId`): `com.duskwall.app`
-  - `versionCode`: `1`
-  - `versionName`: `1.0.0`
+  - `versionCode`: `2`
+  - `versionName`: `2.0.0`
   - `minSdk`: `26` (Android 8.0+)
   - `targetSdk`: `35` (Android 15)
 - [ ] **Audit Release Security & Permissions:**
@@ -35,7 +35,7 @@
   - Verify `AndroidManifest.xml` declares only `SET_WALLPAPER`, `INTERNET`, `ACCESS_NETWORK_STATE`, `RECEIVE_BOOT_COMPLETED`, and optional `POST_NOTIFICATIONS`.
   - Confirm zero restricted permissions (`READ_EXTERNAL_STORAGE`, `MANAGE_EXTERNAL_STORAGE`, `AccessibilityService`, `SYSTEM_ALERT_WINDOW`, `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`).
 - [ ] **On-Device Smoke Check on Physical Android Hardware:**
-  - Fresh install `DuskWall-v1.0.0-release.apk` (`adb install -r`) and step through FTUX onboarding checklist.
+  - Fresh install `DuskWall-v2.0.0-release.apk` (`adb install -r`) and step through FTUX onboarding checklist.
   - Test Static Light/Dark selection, Dimming slider, and `Home` / `Lock` / `Both` isolation.
   - Test Live Video selection, trim/crop/rotate/mirror, and `DuskWallLiveService` theme switching.
   - Confirm **Discover** and **Saved → Unsplash** remain cleanly hidden in release builds when no `UNSPLASH_PROXY_BASE_URL` or custom user key is configured.
@@ -51,7 +51,7 @@
    - **Short Description:** `Auto change dark mode wallpaper, live video & OLED dimming with theme sync.`
    - **Full Description:** Copy from `listing.md`
    - **Category:** `Personalization`
-   - **What's New (`v1.0.0`):** Copy from [`release-notes.txt`](release-notes.txt)
+   - **What's New (`v2.0.0`):** Copy from [`release-notes.txt`](release-notes.txt)
 4. Set **Website URL** to `https://pritamlone.github.io/DuskWall/`, set **Privacy Policy URL** to `https://pritamlone.github.io/DuskWall/privacy-policy.html`, and declare **Zero Personal Data Collection / No Ads / No IAP**.
 5. Upload graphics from `distribution/phonepe-appstore/assets/icon/duskwall-store-icon-512.png`, `assets/feature-graphic/duskwall-feature-1024x500.png`, and `distribution/phonepe-appstore/assets/screenshots/01.jpeg`–`05.jpeg`.
-6. Upload signed `app/build/outputs/apk/release/DuskWall-v1.0.0-release.apk`, confirm content rating (**Everyone / 3+**), and submit for review.
+6. Upload signed `app/build/outputs/apk/release/DuskWall-v2.0.0-release.apk`, confirm content rating (**Everyone / 3+**), and submit for review.

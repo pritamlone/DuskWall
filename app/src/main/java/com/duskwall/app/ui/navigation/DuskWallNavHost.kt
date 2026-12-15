@@ -241,6 +241,7 @@ fun DuskWallNavHost(
             composable(DuskWallRoute.LIVE.route) {
                 LiveScreen(
                     uiState = liveState,
+                    isLiveTabActive = currentRoute == DuskWallRoute.LIVE.route,
                     onPickGalleryVideo = onPickGalleryVideo,
                     onSelectVideoFile = onSelectVideoFile,
                     onPickVideoFolder = onPickVideoFolder,

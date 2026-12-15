@@ -69,6 +69,7 @@ import kotlin.math.roundToInt
 @Composable
 fun LiveScreen(
     uiState: LiveUiState,
+    isLiveTabActive: Boolean = true,
     onPickGalleryVideo: (ThemeMode) -> Unit,
     onSelectVideoFile: (ThemeMode) -> Unit,
     onPickVideoFolder: (ThemeMode) -> Unit,
@@ -176,6 +177,11 @@ fun LiveScreen(
                 .padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            val isOverlayOpen = uiState.isPreviewDialogVisible ||
+                uiState.editingTrimCropMode != null ||
+                uiState.isAudioSettingsVisible
+            val isCardPlaybackActive = isLiveTabActive && !isOverlayOpen
+
             // Dual Light & Dark Video Cards
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -186,6 +192,8 @@ fun LiveScreen(
                     slot = uiState.preferences.liveLightSlot,
                     isActiveTheme = uiState.activeSystemTheme == ThemeMode.LIGHT,
                     dimmingOverlayAlpha = 0f,
+                    thumbnailRevision = uiState.thumbnailRevision,
+                    isPlaybackActive = isCardPlaybackActive,
                     onPickGalleryVideo = { onPickGalleryVideo(ThemeMode.LIGHT) },
                     onSelectVideoFile = { onSelectVideoFile(ThemeMode.LIGHT) },
                     onPickVideoFolder = { onPickVideoFolder(ThemeMode.LIGHT) },
@@ -200,6 +208,8 @@ fun LiveScreen(
                     slot = uiState.preferences.liveDarkSlot,
                     isActiveTheme = uiState.activeSystemTheme == ThemeMode.DARK,
                     dimmingOverlayAlpha = uiState.liveDimmingSlider,
+                    thumbnailRevision = uiState.thumbnailRevision,
+                    isPlaybackActive = isCardPlaybackActive,
                     onPickGalleryVideo = { onPickGalleryVideo(ThemeMode.DARK) },
                     onSelectVideoFile = { onSelectVideoFile(ThemeMode.DARK) },
                     onPickVideoFolder = { onPickVideoFolder(ThemeMode.DARK) },

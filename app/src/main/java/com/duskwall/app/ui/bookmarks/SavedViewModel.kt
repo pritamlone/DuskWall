@@ -150,12 +150,17 @@ class SavedViewModel(
             }
 
             if (item.mediaType == LocalMediaType.VIDEO) {
-                val meta = if (item.thumbnailUri == null || item.durationMs == null) {
+                val hasValidThumb = videoMetadataInspector.isThumbnailValid(item.thumbnailUri)
+                val meta = if (!hasValidThumb || item.durationMs == null) {
                     videoMetadataInspector.inspect(uri)
                 } else {
                     null
                 }
-                val thumb = meta?.thumbnailUri ?: item.thumbnailUri
+                val thumb = when {
+                    meta?.thumbnailUri != null -> meta.thumbnailUri
+                    hasValidThumb -> item.thumbnailUri
+                    else -> null
+                }
                 val duration = meta?.durationMs ?: item.durationMs
                 val width = meta?.width ?: item.width
                 val height = meta?.height ?: item.height

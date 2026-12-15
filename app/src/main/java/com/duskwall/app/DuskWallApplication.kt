@@ -11,6 +11,10 @@ import android.os.Build
 import android.os.UserManager
 import android.service.quicksettings.TileService
 import androidx.glance.appwidget.updateAll
+import coil3.ImageLoader
+import coil3.PlatformContext
+import coil3.SingletonImageLoader
+import coil3.video.VideoFrameDecoder
 import com.duskwall.app.service.DuskWallTileService
 import com.duskwall.app.widget.DuskWallWidget
 import kotlinx.coroutines.CoroutineScope
@@ -18,7 +22,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
-class DuskWallApplication : Application() {
+class DuskWallApplication : Application(), SingletonImageLoader.Factory {
 
     lateinit var container: AppContainer
         private set
@@ -66,6 +70,14 @@ class DuskWallApplication : Application() {
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         triggerThemeSync(newConfig)
+    }
+
+    override fun newImageLoader(context: PlatformContext): ImageLoader {
+        return ImageLoader.Builder(context)
+            .components {
+                add(VideoFrameDecoder.Factory())
+            }
+            .build()
     }
 
     fun triggerThemeSync(configuration: Configuration = resources.configuration) {

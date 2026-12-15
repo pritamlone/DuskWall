@@ -14,7 +14,7 @@
 
 <p>
   <a href="https://github.com/pritamlone/DuskWall/releases/latest">
-    <img src="https://img.shields.io/badge/Release-v1.0.0_APK-9BB1FF?style=for-the-badge&logo=android&logoColor=0E1018&labelColor=181C2B" alt="Latest Release APK" />
+    <img src="https://img.shields.io/badge/Release-v2.0.0_APK-9BB1FF?style=for-the-badge&logo=android&logoColor=0E1018&labelColor=181C2B" alt="Latest Release APK" />
   </a>
   <img src="https://img.shields.io/badge/Android-8.0%2B_(API_26–35)-F5B971?style=for-the-badge&labelColor=181C2B" alt="Android 8.0+" />
   <img src="https://img.shields.io/badge/Kotlin-2.1.10-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white&labelColor=181C2B" alt="Kotlin 2.1.10" />
@@ -101,8 +101,8 @@ Designed as a responsive **Jetpack Compose wallpaper engine**, DuskWall pairs hi
 
 | APK Release | Recommended For |
 | :--- | :--- |
-| [**`DuskWall-v1.0.0-release.apk`**](https://github.com/pritamlone/DuskWall/releases/latest) | **Daily use** — R8-shrunk, signed release build |
-| [**`DuskWall-v1.0.0-debug.apk`**](https://github.com/pritamlone/DuskWall/releases/latest) | **Testing** — Unminified debug build |
+| [**`DuskWall-v2.0.0-release.apk`**](https://github.com/pritamlone/DuskWall/releases/latest) | **Daily use** — R8-shrunk, signed release build |
+| [**`SHA256SUMS.txt`**](https://github.com/pritamlone/DuskWall/releases/latest) | **Verification** — SHA-256 integrity checksums |
 
 ---
 
@@ -171,8 +171,8 @@ Designed as a responsive **Jetpack Compose wallpaper engine**, DuskWall pairs hi
    ./gradlew assembleRelease
    ```
    Outputs:
-   - `app/build/outputs/apk/debug/DuskWall-v1.0.0-debug.apk`
-   - `app/build/outputs/apk/release/DuskWall-v1.0.0-release.apk`
+   - `app/build/outputs/apk/debug/DuskWall-v2.0.0-debug.apk`
+   - `app/build/outputs/apk/release/DuskWall-v2.0.0-release.apk`
 
 ---
 

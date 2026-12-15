@@ -323,6 +323,34 @@ class DuskWallPreferencesRepository(
         }
     }
 
+    suspend fun updateVideoSlotMetadata(
+        mode: ThemeMode,
+        expectedVideoUri: String,
+        thumbnailUri: String?,
+        durationMs: Long?,
+        width: Int?,
+        height: Int?
+    ) {
+        dataStore.edit { prefs ->
+            when (mode) {
+                ThemeMode.LIGHT -> {
+                    if (prefs[KEY_LIVE_LIGHT_VIDEO_URI] != expectedVideoUri) return@edit
+                    if (!thumbnailUri.isNullOrBlank()) prefs[KEY_LIVE_LIGHT_THUMB_URI] = thumbnailUri
+                    if (durationMs != null) prefs[KEY_LIVE_LIGHT_DURATION_MS] = durationMs
+                    if (width != null) prefs[KEY_LIVE_LIGHT_WIDTH] = width
+                    if (height != null) prefs[KEY_LIVE_LIGHT_HEIGHT] = height
+                }
+                ThemeMode.DARK -> {
+                    if (prefs[KEY_LIVE_DARK_VIDEO_URI] != expectedVideoUri) return@edit
+                    if (!thumbnailUri.isNullOrBlank()) prefs[KEY_LIVE_DARK_THUMB_URI] = thumbnailUri
+                    if (durationMs != null) prefs[KEY_LIVE_DARK_DURATION_MS] = durationMs
+                    if (width != null) prefs[KEY_LIVE_DARK_WIDTH] = width
+                    if (height != null) prefs[KEY_LIVE_DARK_HEIGHT] = height
+                }
+            }
+        }
+    }
+
     suspend fun setVideoTrimAndCrop(
         mode: ThemeMode,
         trimStartMs: Long,

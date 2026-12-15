@@ -10,7 +10,7 @@
 | :--- | :--- |
 | **App Title** | `DuskWall — Auto Light & Dark Wallpapers` |
 | **Package Name** | `com.duskwall.app` |
-| **Version** | `1.0.0` (`versionCode: 1`) |
+| **Version** | `2.0.0` (`versionCode: 2`) |
 | **Supported Android Versions** | Android 8.0 Oreo – Android 15 (`minSdk: 26`, `targetSdk: 35`) |
 | **Primary Category** | Personalization |
 | **Content Rating** | Everyone / Rated 3+ (All Ages) |
