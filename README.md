@@ -79,33 +79,19 @@ Designed as a responsive **Jetpack Compose wallpaper engine**, DuskWall pairs hi
 
 <h2 id="screenshots">Screenshots</h2>
 
-<table>
-  <thead>
-    <tr>
-      <th align="center">Static Pairs</th>
-      <th align="center">Live Video Engine</th>
-      <th align="center">Discover <em>(Optional)</em></th>
-      <th align="center">Local Library</th>
-      <th align="center">OLED &amp; Cloud Vault</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td align="center"><img src="docs/media/screenshots/01.jpeg" width="165" alt="DuskWall Dual Light and Dark Wallpapers screen" /></td>
-      <td align="center"><img src="docs/media/screenshots/02.jpeg" width="165" alt="DuskWall Live Video Wallpapers screen" /></td>
-      <td align="center"><img src="docs/media/screenshots/03.jpeg" width="165" alt="DuskWall Explore Curated Unsplash Images screen" /></td>
-      <td align="center"><img src="docs/media/screenshots/04.jpeg" width="165" alt="DuskWall Organized Local and Cloud Library screen" /></td>
-      <td align="center"><img src="docs/media/screenshots/05.jpeg" width="165" alt="DuskWall Curated OLED and Cloud Vault screen" /></td>
-    </tr>
-    <tr>
-      <td align="center"><sub>Independent Light/Dark static slots, editor &amp; OLED dimming</sub></td>
-      <td align="center"><sub>Muted dual video slots, Fill/Fit scaling, trim &amp; framing</sub></td>
-      <td align="center"><sub>Curated Unsplash feeds when proxy or key is configured</sub></td>
-      <td align="center"><sub>Saved Light/Dark local pairs &amp; Favorites filter</sub></td>
-      <td align="center"><sub>Curated OLED &amp; Unsplash vault with attribution</sub></td>
-    </tr>
-  </tbody>
-</table>
+<p align="center">
+  <a href="docs/media/screenshots/01.jpeg"><img src="docs/media/screenshots/01.jpeg" width="165" alt="DuskWall Dual Light and Dark Wallpapers screen" /></a>
+  <a href="docs/media/screenshots/02.jpeg"><img src="docs/media/screenshots/02.jpeg" width="165" alt="DuskWall Live Video Wallpapers screen" /></a>
+  <a href="docs/media/screenshots/03.jpeg"><img src="docs/media/screenshots/03.jpeg" width="165" alt="DuskWall Explore Curated Unsplash Images screen" /></a>
+  <a href="docs/media/screenshots/04.jpeg"><img src="docs/media/screenshots/04.jpeg" width="165" alt="DuskWall Organized Local and Cloud Library screen" /></a>
+  <a href="docs/media/screenshots/05.jpeg"><img src="docs/media/screenshots/05.jpeg" width="165" alt="DuskWall Curated OLED and Cloud Vault screen" /></a>
+</p>
+
+1. **Static Pairs** — Independent Light/Dark static slots, built-in image editor, target selector, and OLED dimming.
+2. **Live Video Engine** — Battery-safe muted dual video slots, `Fill` / `Fit` scaling, trim, framing, and audio routing.
+3. **Discover *(Optional)*** — Curated Unsplash feeds when a discovery proxy URL or personal key is configured.
+4. **Local Library** — Unified Saved history for local Light/Dark pairs, one-tap assignment, and *Favorites* filter.
+5. **OLED &amp; Cloud Vault** — Saved Unsplash OLED artwork with photographer attribution and instant Light/Dark switching.
 
 ---
 
@@ -122,46 +108,27 @@ Designed as a responsive **Jetpack Compose wallpaper engine**, DuskWall pairs hi
 
 <h2 id="features">Features</h2>
 
-<table>
-  <tr>
-    <td width="50%" valign="top">
-      <h3>Automatic Light &amp; Dark Static Switcher</h3>
-      <ul>
-        <li><strong>Dual Theme Slots:</strong> Independent Light and Dark wallpapers via Android Photo Picker, Document Browser (<code>OpenDocument</code>), or Folder Shuffle (<code>OpenDocumentTree</code>).</li>
-        <li><strong>Built-In Image Editor:</strong> Screen-fit/fill/aspect crop presets, <code>90°</code> rotation, horizontal &amp; vertical flip, brightness, contrast, saturation, and Gaussian background blur.</li>
-        <li><strong>Dark Mode Dimming (0%–60%):</strong> Composited black scrim previewed in real time and baked directly into cached PNGs.</li>
-        <li><strong>Sub-300 ms Atomic Sync:</strong> Pre-baked <code>.tmp</code> → <code>.png</code> cache serialized through a Kotlin <code>Mutex</code> and expedited <code>WorkManager</code> so theme switches never roll back.</li>
-      </ul>
-    </td>
-    <td width="50%" valign="top">
-      <h3>Dual Live Video Wallpaper Engine (<code>DuskWallLiveService</code>)</h3>
-      <ul>
-        <li><strong>Media3 + OpenGL ES Surface:</strong> Smooth hardware-accelerated video playback with instant crossfades on Light ↔ Dark transitions.</li>
-        <li><strong>Per-Mode Transform Editor:</strong> Start/end millisecond trim, pinch-to-zoom &amp; pan framing, 4-way rotation (<code>0°</code>/<code>90°</code>/<code>180°</code>/<code>270°</code>), and horizontal mirror.</li>
-        <li><strong>Smart Playback &amp; Battery Guard:</strong> Speed pills (<code>0.5x</code>–<code>1.25x</code>), <code>Fill</code>/<code>Fit</code> scaling, Smooth Crossfade Loop, Battery Saver pause, and launcher double-tap pause/resume.</li>
-        <li><strong>Audio-Safe Routing:</strong> Strictly muted by default (<code>handleAudioFocus = false</code>) with optional volume slider and auto-mute on external media, Bluetooth, wired headsets, or silent/vibrate.</li>
-      </ul>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <h3>Screen Isolation &amp; System Shortcuts</h3>
-      <ul>
-        <li><strong>Exact Target Control (<code>Home</code> | <code>Lock</code> | <code>Both</code>):</strong> Applying a Lock Screen static wallpaper strictly isolates <code>FLAG_LOCK</code> and preserves an active Home Screen live wallpaper.</li>
-        <li><strong>Live-Aware Quick Actions:</strong> Quick Settings Tile (<code>DuskWallTileService</code>) and Jetpack Glance Widget (<code>DuskWallWidget</code>) refresh live wallpapers instead of overwriting them.</li>
-        <li><strong>Reliability Checklist:</strong> First-launch onboarding and top-of-settings diagnostics for notifications, battery optimization, auto-revoke, and OEM Lock Screen carousels.</li>
-      </ul>
-    </td>
-    <td width="50%" valign="top">
-      <h3>Saved Library &amp; Optional Discover</h3>
-      <ul>
-        <li><strong>Unified Saved Tab:</strong> Room-backed history for local images/videos with expandable <em>Favorites</em> pills and one-tap <em>Set Light</em> / <em>Set Dark</em> actions.</li>
-        <li><strong>Zero-Key Release Protection:</strong> Release APKs contain zero hardcoded Unsplash developer keys. When no proxy or personal key is set, both <em>Discover</em> and <em>Saved → Unsplash</em> stay hidden.</li>
-        <li><strong>Bring Your Own Key / Edge Proxy:</strong> Supports encrypted personal Unsplash keys (Android Keystore AES) or server-side proxy injection via <code>unsplash-proxy/</code>.</li>
-      </ul>
-    </td>
-  </tr>
-</table>
+### Automatic Light &amp; Dark Static Switcher
+- **Dual Theme Slots:** Independent Light and Dark wallpapers via Android Photo Picker, Document Browser (`OpenDocument`), or Folder Shuffle (`OpenDocumentTree`).
+- **Built-In Image Editor:** Screen-fit/fill/aspect crop presets, `90°` rotation, horizontal &amp; vertical flip, brightness, contrast, saturation, and Gaussian background blur.
+- **Dark Mode Dimming (`0%–60%`):** Composited black scrim previewed in real time and baked directly into cached PNGs.
+- **Sub-300 ms Atomic Sync:** Pre-baked `.tmp` → `.png` cache serialized through a Kotlin `Mutex` and expedited `WorkManager` so theme switches never roll back.
+
+### Dual Live Video Wallpaper Engine (`DuskWallLiveService`)
+- **Media3 + OpenGL ES Surface:** Smooth hardware-accelerated video playback with instant crossfades on Light ↔ Dark transitions.
+- **Per-Mode Transform Editor:** Start/end millisecond trim, pinch-to-zoom &amp; pan framing, 4-way rotation (`0°` / `90°` / `180°` / `270°`), and horizontal mirror.
+- **Smart Playback &amp; Battery Guard:** Speed pills (`0.5x`–`1.25x`), `Fill` / `Fit` scaling, Smooth Crossfade Loop, Battery Saver pause, and launcher double-tap pause/resume.
+- **Audio-Safe Routing:** Strictly muted by default (`handleAudioFocus = false`) with optional volume slider and auto-mute on external media, Bluetooth, wired headsets, or silent/vibrate.
+
+### Screen Isolation &amp; System Shortcuts
+- **Exact Target Control (`Home` | `Lock` | `Both`):** Applying a Lock Screen static wallpaper strictly isolates `FLAG_LOCK` and preserves an active Home Screen live wallpaper.
+- **Live-Aware Quick Actions:** Quick Settings Tile (`DuskWallTileService`) and Jetpack Glance Widget (`DuskWallWidget`) refresh live wallpapers instead of overwriting them.
+- **Reliability Checklist:** First-launch onboarding and top-of-settings diagnostics for notifications, battery optimization, auto-revoke, and OEM Lock Screen carousels.
+
+### Saved Library &amp; Optional Discover
+- **Unified Saved Tab:** Room-backed history for local images/videos with expandable *Favorites* pills and one-tap *Set Light* / *Set Dark* actions.
+- **Zero-Key Release Protection:** Release APKs contain zero hardcoded Unsplash developer keys. When no proxy or personal key is set, both *Discover* and *Saved → Unsplash* stay hidden.
+- **Bring Your Own Key / Edge Proxy:** Supports encrypted personal Unsplash keys (Android Keystore AES) or server-side proxy injection via `unsplash-proxy/`.
 
 ---
 
