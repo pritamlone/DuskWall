@@ -1,6 +1,6 @@
-DuskWall v2.0.0 — Major Release
+What's New & Fixed in v2.0.0
 
-• Looping 5-Second Live Video Card Previews: Both Light and Dark Live slots now play muted 5-second Media3 loops directly inside the cards with seamless lifecycle pausing and static thumbnail fallbacks.
-• High-Resolution (>1080p) Video Frame Extraction: Added an offscreen MediaCodec + EGL Pbuffer fallback so 1440×2560 VP9/HEVC/AV1 streams extract crisp thumbnails reliably even when system metadata retrievers fail.
-• Refined Live Card Layout: Eliminated badge/text overlap and mid-word warning wrapping across compact cards while keeping >1080p and >30s advisories clear.
-• Automatic Light & Dark Mode Wallpaper Switching: Pair independent static images or MP4 live videos for Light Mode and Dark Mode with 0%–60% OLED Dark Mode dimming, Home/Lock/Both isolation, Folder Shuffle, and battery-safe audio controls.
+• Looping Live Card Previews: Light and Dark slots on the Live tab now play muted 5-second video loops so you can preview each wallpaper at a glance—even for dark-intro clips.
+• High-Res (>1080p) Thumbnail Fix: High-resolution videos above 1080p now generate sharp thumbnails reliably, and missing previews recover automatically.
+• Cleaner Card Layout: Fixed overlapping text and split >1080p / >30s badges on Live cards.
+• Battery-Safe Playback: Previews pause automatically off-tab or in background without affecting music.
