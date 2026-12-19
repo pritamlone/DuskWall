@@ -39,11 +39,10 @@
     "downloadUrl": "https://github.com/pritamlone/DuskWall/releases/tag/v2.0.0",
     "image": "https://pritamlone.github.io/DuskWall/media/duskwall-icon.png",
     "screenshot": [
-      "https://pritamlone.github.io/DuskWall/media/screenshots/01.jpeg",
-      "https://pritamlone.github.io/DuskWall/media/screenshots/02.jpeg",
-      "https://pritamlone.github.io/DuskWall/media/screenshots/03.jpeg",
-      "https://pritamlone.github.io/DuskWall/media/screenshots/04.jpeg",
-      "https://pritamlone.github.io/DuskWall/media/screenshots/05.jpeg"
+      "https://pritamlone.github.io/DuskWall/media/screenshots/01.png",
+      "https://pritamlone.github.io/DuskWall/media/screenshots/02.png",
+      "https://pritamlone.github.io/DuskWall/media/screenshots/03.png",
+      "https://pritamlone.github.io/DuskWall/media/screenshots/04.png"
     ],
     "description": "Automatic Light and Dark mode static and live video wallpaper app for Android built with Kotlin and Jetpack Compose, featuring OLED dimming and Home/Lock target isolation.",
     "author": {
@@ -144,7 +143,7 @@
 
     .screens-grid {
       display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 12px;
     }
 
@@ -217,11 +216,6 @@
       }
       .screens-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-      .screens-grid .screen-card:last-child:nth-child(odd) {
-        grid-column: 1 / -1;
-        width: calc(50% - 6px);
-        justify-self: center;
       }
     }
 
@@ -430,7 +424,7 @@
         <span>Click video or Play • Scrub Progress Bar • Skip ±5s • Speed Control</span>
       </div>
 
-      <video id="walkthroughVideo" playsinline preload="metadata" poster="media/screenshots/01.jpeg" aria-label="DuskWall walkthrough video">
+      <video id="walkthroughVideo" playsinline preload="metadata" poster="media/screenshots/01.png" aria-label="DuskWall walkthrough video">
         <source src="media/duskwall-walkthrough.mp4" type="video/mp4" />
         Your browser does not support HTML5 video playback.
       </video>
@@ -442,7 +436,7 @@
 
         <div class="seek-wrap">
           <input id="seekBar" type="range" min="0" max="1000" value="0" aria-label="Video progress bar" />
-          <span id="timeLabel" class="time-label">0:00 / 0:53</span>
+          <span id="timeLabel" class="time-label">0:00 / 2:47</span>
         </div>
 
         <div class="speed-group" aria-label="Playback speed">
@@ -500,28 +494,24 @@
     <section class="section-card" id="screenshots" aria-label="App Screenshots">
       <div class="section-header">
         <h2>Interface Preview</h2>
-        <span>Static &bull; Live &bull; Discover &bull; Local Library &bull; Cloud Vault</span>
+        <span>Static &bull; Live &bull; Saved Library &bull; Favorites</span>
       </div>
       <div class="screens-grid">
         <figure class="screen-card">
-          <img src="media/screenshots/01.jpeg" alt="DuskWall Dual Light and Dark Wallpapers screen with OLED dimming" loading="lazy" />
+          <img src="media/screenshots/01.png" alt="DuskWall Static tab Light and Dark wallpaper switcher preview" loading="lazy" />
           <figcaption>Static Pairs</figcaption>
         </figure>
         <figure class="screen-card">
-          <img src="media/screenshots/02.jpeg" alt="DuskWall Live Video Wallpapers muted dual engine screen" loading="lazy" />
+          <img src="media/screenshots/02.png" alt="DuskWall Live Video Wallpapers Light and Dark dual engine preview" loading="lazy" />
           <figcaption>Live Video Engine</figcaption>
         </figure>
         <figure class="screen-card">
-          <img src="media/screenshots/03.jpeg" alt="DuskWall Explore Curated Unsplash Images screen" loading="lazy" />
-          <figcaption>Discover Feed</figcaption>
+          <img src="media/screenshots/03.png" alt="DuskWall Unified Saved Library Light and Dark themes preview" loading="lazy" />
+          <figcaption>Unified Saved Library</figcaption>
         </figure>
         <figure class="screen-card">
-          <img src="media/screenshots/04.jpeg" alt="DuskWall Organized Local and Cloud Library screen" loading="lazy" />
-          <figcaption>Local Library</figcaption>
-        </figure>
-        <figure class="screen-card">
-          <img src="media/screenshots/05.jpeg" alt="DuskWall Curated OLED and Cloud Vault Saved Unsplash screen" loading="lazy" />
-          <figcaption>OLED &amp; Cloud Vault</figcaption>
+          <img src="media/screenshots/04.png" alt="DuskWall Quick Favorites Filter in Saved library preview" loading="lazy" />
+          <figcaption>Quick Favorites Filter</figcaption>
         </figure>
       </div>
     </section>
@@ -587,7 +577,7 @@
       }
 
       function syncTime() {
-        const dur = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 53;
+        const dur = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 167.58;
         if (!isSeeking) {
           seekBar.value = String(Math.round((video.currentTime / dur) * 1000));
         }
@@ -602,19 +592,19 @@
       });
 
       fwd5Btn.addEventListener('click', function () {
-        const dur = Number.isFinite(video.duration) ? video.duration : 53;
+        const dur = Number.isFinite(video.duration) ? video.duration : 167.58;
         video.currentTime = Math.min(dur, video.currentTime + 5);
       });
 
       seekBar.addEventListener('input', function () {
         isSeeking = true;
-        const dur = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 53;
+        const dur = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 167.58;
         const target = (Number(seekBar.value) / 1000) * dur;
         timeLabel.textContent = fmt(target) + ' / ' + fmt(dur);
       });
 
       seekBar.addEventListener('change', function () {
-        const dur = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 53;
+        const dur = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 167.58;
         video.currentTime = (Number(seekBar.value) / 1000) * dur;
         isSeeking = false;
       });

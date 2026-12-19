@@ -7,7 +7,7 @@
 | **App Icon** | `512 × 512` px, 32-bit PNG, max `1 MB`, no manual corner rounding | [`assets/icon/duskwall-store-icon-512.png`](assets/icon/duskwall-store-icon-512.png) | Unmasked full-bleed render matching `ic_launcher_background.xml` + `ic_launcher_foreground.xml` with motif centered inside safe area. |
 | **Feature Graphic** | `1024 × 500` px PNG/JPEG (no alpha) | [`assets/feature-graphic/duskwall-feature-1024x500.png`](assets/feature-graphic/duskwall-feature-1024x500.png) | High-contrast dusk banner showcasing DuskWall wordmark and core capabilities. |
 | **Phone Screenshots** | 2–8 screenshots (`JPEG` or opaque `PNG`, portrait 9:16 / mobile) | [`assets/screenshots/`](assets/screenshots/README.md) (`01.jpeg`–`05.jpeg`) | `01.jpeg`–`05.jpeg` (`1530 × 2720` px store-ready JPEGs, synced with `docs/media/screenshots/`). See screenshot README note regarding optional Discover/Unsplash visibility. |
-| **Promo Video** | Optional MP4 walkthrough / YouTube or direct upload | [`assets/promo-video/README.md`](assets/promo-video/README.md) → [`docs/media/duskwall-walkthrough.mp4`](../../docs/media/duskwall-walkthrough.mp4) | `1920 × 1080` H.264 MP4 (`53s`, fast-start). |
+| **Promo Video** | Optional MP4 walkthrough / YouTube or direct upload | [`assets/promo-video/README.md`](assets/promo-video/README.md) → [`docs/media/duskwall-walkthrough.mp4`](../../docs/media/duskwall-walkthrough.mp4) | `578 × 1250` H.264 MP4 (`2:47`, fast-start). |
 
 ---
 

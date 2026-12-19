@@ -56,7 +56,7 @@ Designed as a responsive **Jetpack Compose wallpaper engine**, DuskWall pairs hi
 <div align="center">
 
 <a href="https://pritamlone.github.io/DuskWall/#walkthrough">
-  <img src="docs/media/walkthrough-preview.gif" alt="DuskWall App Walkthrough Preview — Click to open interactive video player with Play/Pause and progress bar controls" width="88%" />
+  <img src="docs/media/walkthrough-preview.gif" alt="DuskWall App Walkthrough Preview — Click to open interactive video player with Play/Pause and progress bar controls" width="250" />
 </a>
 
 <p>
@@ -69,7 +69,7 @@ Designed as a responsive **Jetpack Compose wallpaper engine**, DuskWall pairs hi
   <sub>
     Open the <a href="https://pritamlone.github.io/DuskWall/#walkthrough"><strong>Interactive Walkthrough Player</strong></a> for full <strong>Play / Pause, Progress Bar Scrubbing, ±5s Skip, and Speed Controls</strong>, or open
     <a href="https://github.com/pritamlone/DuskWall/blob/main/docs/media/duskwall-walkthrough.mp4"><code>docs/media/duskwall-walkthrough.mp4</code></a>
-    (<a href="https://github.com/pritamlone/DuskWall/raw/main/docs/media/duskwall-walkthrough.mp4">direct 1080p MP4 stream</a>).
+    (<a href="https://github.com/pritamlone/DuskWall/raw/main/docs/media/duskwall-walkthrough.mp4">direct MP4 stream, 23 MB</a>).
   </sub>
 </p>
 
@@ -80,18 +80,16 @@ Designed as a responsive **Jetpack Compose wallpaper engine**, DuskWall pairs hi
 <h2 id="screenshots">Screenshots</h2>
 
 <p align="center">
-  <a href="docs/media/screenshots/01.jpeg"><img src="docs/media/screenshots/01.jpeg" width="150" alt="DuskWall Dual Light and Dark Wallpapers screen" /></a>
-  <a href="docs/media/screenshots/02.jpeg"><img src="docs/media/screenshots/02.jpeg" width="150" alt="DuskWall Live Video Wallpapers screen" /></a>
-  <a href="docs/media/screenshots/03.jpeg"><img src="docs/media/screenshots/03.jpeg" width="150" alt="DuskWall Explore Curated Unsplash Images screen" /></a>
-  <a href="docs/media/screenshots/04.jpeg"><img src="docs/media/screenshots/04.jpeg" width="150" alt="DuskWall Organized Local and Cloud Library screen" /></a>
-  <a href="docs/media/screenshots/05.jpeg"><img src="docs/media/screenshots/05.jpeg" width="150" alt="DuskWall Curated OLED and Cloud Vault screen" /></a>
+  <a href="docs/media/screenshots/01.png"><img src="docs/media/screenshots/01.png" width="155" alt="DuskWall Static tab Light and Dark wallpaper switcher preview" /></a>
+  <a href="docs/media/screenshots/02.png"><img src="docs/media/screenshots/02.png" width="155" alt="DuskWall Live Video Wallpapers Light and Dark dual engine preview" /></a>
+  <a href="docs/media/screenshots/03.png"><img src="docs/media/screenshots/03.png" width="155" alt="DuskWall Unified Saved Library Light and Dark themes preview" /></a>
+  <a href="docs/media/screenshots/04.png"><img src="docs/media/screenshots/04.png" width="155" alt="DuskWall Quick Favorites Filter in Saved library preview" /></a>
 </p>
 
-1. **Static Pairs** — Independent Light/Dark static slots, built-in image editor, target selector, and OLED dimming.
+1. **Static Pairs** — Independent Light/Dark static slots, built-in image editor, target selector (`Home`, `Lock`, `Both`), and OLED dimming.
 2. **Live Video Engine** — Battery-safe muted dual video slots, `Fill` / `Fit` scaling, trim, framing, and audio routing.
-3. **Discover *(Optional)*** — Curated Unsplash feeds when a discovery proxy URL or personal key is configured.
-4. **Local Library** — Unified Saved history for local Light/Dark pairs, one-tap assignment, and *Favorites* filter.
-5. **OLED &amp; Cloud Vault** — Saved Unsplash OLED artwork with photographer attribution and instant Light/Dark switching.
+3. **Unified Saved Library** — Saved history for local static images and live videos with instant `Set Light` and `Set Dark` actions.
+4. **Quick Favorites Filter** — One-tap expandable *Favorites* drawer to jump straight to preferred Light and Dark wallpapers.
 
 ---
 
