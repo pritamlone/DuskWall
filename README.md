@@ -14,7 +14,7 @@
 
 <p>
   <a href="https://github.com/pritamlone/DuskWall/releases/latest">
-    <img src="https://img.shields.io/badge/Release-v2.0.0_APK-9BB1FF?style=for-the-badge&logo=android&logoColor=0E1018&labelColor=181C2B" alt="Latest Release APK" />
+    <img src="https://img.shields.io/badge/Release-v3.0.0_APK-9BB1FF?style=for-the-badge&logo=android&logoColor=0E1018&labelColor=181C2B" alt="Latest Release APK" />
   </a>
   <img src="https://img.shields.io/badge/Android-8.0%2B_(API_26–35)-F5B971?style=for-the-badge&labelColor=181C2B" alt="Android 8.0+" />
   <img src="https://img.shields.io/badge/Kotlin-2.1.10-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white&labelColor=181C2B" alt="Kotlin 2.1.10" />
@@ -99,8 +99,10 @@ Designed as a responsive **Jetpack Compose wallpaper engine**, DuskWall pairs hi
 
 | APK Release | Recommended For |
 | :--- | :--- |
-| [**`DuskWall-v2.0.0-release.apk`**](https://github.com/pritamlone/DuskWall/releases/latest/download/DuskWall-v2.0.0-release.apk) | **Daily use** — R8-shrunk, signed release build |
-| [**`DuskWall-v2.0.0-debug.apk`**](https://github.com/pritamlone/DuskWall/releases/latest/download/DuskWall-v2.0.0-debug.apk) | **Testing** — Unminified debug build |
+| [**`DuskWall-github-release-3.0.0.apk`**](https://github.com/pritamlone/DuskWall/releases/latest/download/DuskWall-github-release-3.0.0.apk) | **Daily use (GitHub)** — R8-shrunk, signed release with GitHub update checks |
+| [**`DuskWall-github-debug-3.0.0.apk`**](https://github.com/pritamlone/DuskWall/releases/latest/download/DuskWall-github-debug-3.0.0.apk) | **Testing (GitHub)** — Unminified debug build (side-by-side install) |
+| [**`DuskWall-phonepe-release-3.0.0.apk`**](https://github.com/pritamlone/DuskWall/releases/latest/download/DuskWall-phonepe-release-3.0.0.apk) | **PhonePe Appstore** — R8-shrunk, signed store release (`com.duskwall.app`) |
+| [**`DuskWall-phonepe-debug-3.0.0.apk`**](https://github.com/pritamlone/DuskWall/releases/latest/download/DuskWall-phonepe-debug-3.0.0.apk) | **Testing (PhonePe)** — Unminified debug build (side-by-side install) |
 | [**`SHA256SUMS.txt`**](https://github.com/pritamlone/DuskWall/releases/latest/download/SHA256SUMS.txt) | **Verification** — SHA-256 checksums for all artifacts |
 
 ---
@@ -163,15 +165,17 @@ Designed as a responsive **Jetpack Compose wallpaper engine**, DuskWall pairs hi
 3. **Optional: Release Signing**
    Copy [`keystore.properties.example`](keystore.properties.example) to gitignored `keystore.properties` and set your `.jks` path and passwords.
 
-4. **Run Tests &amp; Build APKs**
+4. **Run Tests &amp; Build All 4 APKs**
    ```bash
-   ./gradlew testDebugUnitTest
-   ./gradlew assembleDebug
-   ./gradlew assembleRelease
+   ./gradlew :app:testGithubDebugUnitTest :app:testPhonepeDebugUnitTest \
+     :app:assembleGithubDebug :app:assembleGithubRelease \
+     :app:assemblePhonepeDebug :app:assemblePhonepeRelease --no-daemon
    ```
    Outputs:
-   - `app/build/outputs/apk/debug/DuskWall-v2.0.0-debug.apk`
-   - `app/build/outputs/apk/release/DuskWall-v2.0.0-release.apk`
+   - `app/build/outputs/apk/github/debug/DuskWall-github-debug-3.0.0.apk`
+   - `app/build/outputs/apk/github/release/DuskWall-github-release-3.0.0.apk`
+   - `app/build/outputs/apk/phonepe/debug/DuskWall-phonepe-debug-3.0.0.apk`
+   - `app/build/outputs/apk/phonepe/release/DuskWall-phonepe-release-3.0.0.apk`
 
 ---
 
