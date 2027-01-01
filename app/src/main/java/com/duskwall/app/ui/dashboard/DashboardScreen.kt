@@ -1,5 +1,6 @@
 package com.duskwall.app.ui.dashboard
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,13 +11,17 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -24,7 +29,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Brightness4
 import androidx.compose.material.icons.rounded.Preview
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SettingsBrightness
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.Button
@@ -32,7 +36,6 @@ import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -54,13 +57,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.duskwall.app.data.preferences.DuskWallPreferencesRepository
-import com.duskwall.app.domain.model.AppSetupStatus
 import com.duskwall.app.domain.model.StaticImageEdit
 import com.duskwall.app.domain.model.ThemeMode
 import com.duskwall.app.domain.model.WallpaperTarget
-import com.duskwall.app.ui.components.SettingsBottomSheet
-import com.duskwall.app.ui.components.StaticImageEditorDialog
-import com.duskwall.app.ui.components.WallpaperPreviewDialog
 import com.duskwall.app.ui.components.WallpaperSlotCard
 import kotlin.math.roundToInt
 
@@ -78,26 +77,11 @@ fun DashboardScreen(
     onDimmingCommitted: () -> Unit,
     onSyncNow: () -> Unit,
     onOpenDisplaySettings: () -> Unit,
-    onEnableInstantEngine: () -> Unit,
     onOpenStaticEditor: (ThemeMode?) -> Unit,
-    onSaveStaticEdit: (ThemeMode, StaticImageEdit) -> Unit,
     onOpenPreview: (ThemeMode?) -> Unit,
-    onDismissPreview: () -> Unit,
-    onPreviewModeSelected: (ThemeMode) -> Unit,
-    onOpenSettings: () -> Unit,
-    onDismissSettings: () -> Unit,
-    onToggleAutoSync: (Boolean) -> Unit,
-    onLoadCustomKey: suspend () -> String,
-    onSaveCustomKey: (String) -> Unit,
-    setupStatus: AppSetupStatus,
-    onConfigureNotifications: () -> Unit,
-    onConfigureBattery: () -> Unit,
-    onConfigureAutoRevoke: () -> Unit,
-    onOpenLockScreenSettings: () -> Unit,
-    onToggleLockCarouselDone: (Boolean) -> Unit,
-    onReopenSetup: () -> Unit,
     onStatusShown: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    scrollState: ScrollState = rememberScrollState()
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -109,9 +93,9 @@ fun DashboardScreen(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        contentWindowInsets = ScaffoldDefaults.contentWindowInsets.only(
-            WindowInsetsSides.Top + WindowInsetsSides.Horizontal
-        ),
+        contentWindowInsets = WindowInsets.statusBars
+            .union(WindowInsets.displayCutout)
+            .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
         topBar = {
             CenterAlignedTopAppBar(
                 title = {
@@ -131,14 +115,6 @@ fun DashboardScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                },
-                actions = {
-                    IconButton(onClick = onOpenSettings) {
-                        Icon(
-                            imageVector = Icons.Rounded.Settings,
-                            contentDescription = "Settings"
-                        )
-                    }
                 }
             )
         },
@@ -148,7 +124,7 @@ fun DashboardScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
                 .padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
@@ -198,7 +174,7 @@ fun DashboardScreen(
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                 ) {
                     if (uiState.preferences.lightSlot.edit.hasCustomEdits) {
                         Box(
@@ -223,7 +199,7 @@ fun DashboardScreen(
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                 ) {
                     if (uiState.preferences.darkSlot.edit.hasCustomEdits) {
                         Box(
@@ -247,7 +223,7 @@ fun DashboardScreen(
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Preview,
@@ -384,51 +360,5 @@ fun DashboardScreen(
 
             Spacer(modifier = Modifier.height(12.dp))
         }
-    }
-
-    if (uiState.isPreviewDialogVisible) {
-        WallpaperPreviewDialog(
-            preferences = uiState.preferences,
-            previewMode = uiState.previewMode,
-            dimmingPercent = uiState.liveDimmingSlider,
-            onSelectPreviewMode = onPreviewModeSelected,
-            onDismiss = onDismissPreview
-        )
-    }
-
-    val editingMode = uiState.editingStaticMode
-    if (editingMode != null) {
-        val navBottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-        StaticImageEditorDialog(
-            mode = editingMode,
-            slot = uiState.preferences.slotFor(editingMode),
-            dimmingPercent = uiState.liveDimmingSlider,
-            bottomInsetPadding = navBottomPadding,
-            onSave = { edit -> onSaveStaticEdit(editingMode, edit) },
-            onDismiss = { onOpenStaticEditor(null) }
-        )
-    }
-
-    if (uiState.isSettingsVisible) {
-        SettingsBottomSheet(
-            setupStatus = setupStatus,
-            onConfigureNotifications = onConfigureNotifications,
-            onConfigureBattery = onConfigureBattery,
-            onConfigureAutoRevoke = onConfigureAutoRevoke,
-            onOpenLockScreenSettings = onOpenLockScreenSettings,
-            onToggleLockCarouselDone = onToggleLockCarouselDone,
-            onReopenSetup = {
-                onDismissSettings()
-                onReopenSetup()
-            },
-            autoSyncEnabled = uiState.preferences.autoSyncEnabled,
-            hasCustomUnsplashKey = uiState.preferences.hasCustomUnsplashKey,
-            onLoadCustomKey = onLoadCustomKey,
-            onToggleAutoSync = onToggleAutoSync,
-            onSaveCustomKey = onSaveCustomKey,
-            onOpenDisplaySettings = onOpenDisplaySettings,
-            onEnableInstantEngine = onEnableInstantEngine,
-            onDismiss = onDismissSettings
-        )
     }
 }

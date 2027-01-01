@@ -327,41 +327,6 @@ class DashboardViewModel(
         }
     }
 
-    fun onToggleSettingsSheet(visible: Boolean) {
-        _uiState.update { it.copy(isSettingsVisible = visible) }
-    }
-
-    fun onAutoSyncToggled(enabled: Boolean) {
-        viewModelScope.launch {
-            preferencesRepository.setAutoSyncEnabled(enabled)
-            if (enabled) {
-                themeDetectionManager.syncIfNeeded(force = false)
-            } else {
-                themeDetectionManager.cancelThemeObserver()
-            }
-        }
-    }
-
-    fun onSaveCustomUnsplashKey(key: String) {
-        viewModelScope.launch {
-            preferencesRepository.saveCustomUnsplashKey(key)
-            val trimmed = key.trim()
-            _uiState.update {
-                it.copy(
-                    statusMessage = if (trimmed.isEmpty()) {
-                        "Personal Unsplash key removed."
-                    } else {
-                        "Personal Unsplash key encrypted & saved."
-                    }
-                )
-            }
-        }
-    }
-
-    suspend fun loadDecryptedCustomUnsplashKey(): String {
-        return preferencesRepository.getCustomUnsplashKey().orEmpty()
-    }
-
     fun clearStatusMessage() {
         _uiState.update { it.copy(statusMessage = null) }
     }

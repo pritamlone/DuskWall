@@ -88,20 +88,42 @@ class DuskWallTileService : TileService() {
 
     @SuppressLint("StartActivityAndCollapseDeprecated")
     private fun openDisplaySettings() {
-        val intent = Intent(Settings.ACTION_DISPLAY_SETTINGS).apply {
+        val displayIntent = Intent(Settings.ACTION_DISPLAY_SETTINGS).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        val fallbackIntent = Intent(Settings.ACTION_SETTINGS).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            val pendingIntent = PendingIntent.getActivity(
-                this,
-                REQUEST_DISPLAY_SETTINGS,
-                intent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-            startActivityAndCollapse(pendingIntent)
+            val launched = runCatching {
+                val pendingIntent = PendingIntent.getActivity(
+                    this,
+                    REQUEST_DISPLAY_SETTINGS,
+                    displayIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+                startActivityAndCollapse(pendingIntent)
+            }.isSuccess
+            if (!launched) {
+                runCatching {
+                    val fallbackPending = PendingIntent.getActivity(
+                        this,
+                        REQUEST_DISPLAY_SETTINGS + 1,
+                        fallbackIntent,
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                    )
+                    startActivityAndCollapse(fallbackPending)
+                }
+            }
         } else {
             @Suppress("DEPRECATION")
-            startActivityAndCollapse(intent)
+            val launched = runCatching {
+                startActivityAndCollapse(displayIntent)
+            }.isSuccess
+            if (!launched) {
+                @Suppress("DEPRECATION")
+                runCatching { startActivityAndCollapse(fallbackIntent) }
+            }
         }
     }
 

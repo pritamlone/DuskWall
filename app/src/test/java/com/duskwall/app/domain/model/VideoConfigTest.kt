@@ -27,8 +27,18 @@ class VideoConfigTest {
         assertTrue(uncropped.copy(cropScale = 1.5f).hasCustomCrop)
         assertTrue(uncropped.copy(cropOffsetX = 0.25f).hasCustomCrop)
         assertTrue(uncropped.copy(cropOffsetY = -0.15f).hasCustomCrop)
+        assertTrue(uncropped.copy(cropPreset = StaticCropPreset.RATIO_9_16).hasCustomCrop)
         assertTrue(uncropped.copy(rotationDegrees = 90).hasCustomTransform)
         assertTrue(uncropped.copy(isMirrored = true).hasCustomTransform)
+        assertTrue(uncropped.copy(flipVertical = true).hasCustomTransform)
+        assertTrue(uncropped.copy(brightness = 0.15f).hasCustomAdjustments)
+        assertTrue(uncropped.copy(contrast = 1.25f).hasCustomAdjustments)
+        assertTrue(uncropped.copy(saturation = 0.5f).hasCustomAdjustments)
+        assertTrue(uncropped.copy(blurRadius = 8f).hasCustomAdjustments)
+        assertTrue(uncropped.copy(blurStyle = VideoBlurStyle.LIQUID_GLASS).hasCustomAdjustments)
+        assertEquals(VideoBlurStyle.NORMAL, VideoBlurStyle.fromName(null))
+        assertEquals(VideoBlurStyle.NORMAL, VideoBlurStyle.fromName("UNKNOWN"))
+        assertEquals(VideoBlurStyle.LIQUID_GLASS, VideoBlurStyle.fromName("LIQUID_GLASS"))
     }
 
     @Test

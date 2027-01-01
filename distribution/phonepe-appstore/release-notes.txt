@@ -1,6 +1,6 @@
-What's New & Fixed in v2.0.0
-
-• Looping Live Card Previews: Light and Dark slots on the Live tab now play muted 5-second video loops so you can preview each wallpaper at a glance—even for dark-intro clips.
-• High-Res (>1080p) Thumbnail Fix: High-resolution videos above 1080p now generate sharp thumbnails reliably, and missing previews recover automatically.
-• Cleaner Card Layout: Fixed overlapping text and split >1080p / >30s badges on Live cards.
-• Battery-Safe Playback: Previews pause automatically off-tab or in background without affecting music.
+What's New in DuskWall v3.0.0:
+• Liquid Glass Blur: Choose between Normal Blur and a new frosted Liquid Glass Blur in the Live Video Editor's Tone tab.
+• Smooth 60fps Video Blur: Rebuilt OpenGL blur into a lightweight downsampled separable Gaussian pipeline for cooler, smoother playback on all Android GPUs.
+• Separate Light & Dark Playback Memory: Play/pause state and exact timestamps persist independently for Light and Dark live wallpapers.
+• Editor Parity & Fixes: Added Crop/Rotate and Tone/Blur to Live Video Editor; fixed stretched crop-preset pills and overflowing ratio chips.
+• New Settings Tab & Device Polish: Cleaner Settings tab, OEM battery setup hints, improved cutout/edge-to-edge insets, and better font scaling across phones and tablets.

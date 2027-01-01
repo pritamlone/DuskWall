@@ -1,5 +1,6 @@
 package com.duskwall.app.ui.live
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,13 +11,17 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -27,7 +32,6 @@ import androidx.compose.material.icons.rounded.BatterySaver
 import androidx.compose.material.icons.rounded.Brightness4
 import androidx.compose.material.icons.rounded.Loop
 import androidx.compose.material.icons.rounded.Preview
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.TouchApp
@@ -36,7 +40,6 @@ import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
@@ -51,18 +54,21 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.duskwall.app.data.preferences.DuskWallPreferencesRepository
-import com.duskwall.app.domain.model.AppSetupStatus
 import com.duskwall.app.domain.model.ThemeMode
 import com.duskwall.app.domain.model.VideoPlaybackSpeed
 import com.duskwall.app.domain.model.VideoScalingMode
 import com.duskwall.app.domain.model.WallpaperTarget
+import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -76,31 +82,9 @@ fun LiveScreen(
     onShuffleVideoSlot: (ThemeMode) -> Unit,
     onClearVideoSlot: (ThemeMode) -> Unit,
     onOpenTrimCropEditor: (ThemeMode?) -> Unit,
-    onSaveTrimAndCrop: (
-        mode: ThemeMode,
-        trimStartMs: Long,
-        trimEndMs: Long?,
-        cropScale: Float,
-        cropOffsetX: Float,
-        cropOffsetY: Float,
-        rotationDegrees: Int,
-        isMirrored: Boolean
-    ) -> Unit,
     onLiveTargetSelected: (WallpaperTarget) -> Unit,
     onApplyLiveWallpaper: () -> Unit,
     onOpenPreview: (ThemeMode?) -> Unit,
-    onDismissPreview: () -> Unit,
-    onPreviewModeSelected: (ThemeMode) -> Unit,
-    onOpenAudioSettings: () -> Unit,
-    onDismissAudioSettings: () -> Unit,
-    onLiveAudioEnabledToggled: (Boolean) -> Unit,
-    onLiveAudioVolumeChanged: (Float) -> Unit,
-    onLiveAudioVolumeCommitted: () -> Unit,
-    onLiveAudioMuteWhenMediaPlayingToggled: (Boolean) -> Unit,
-    onLiveAudioMuteOnBluetoothToggled: (Boolean) -> Unit,
-    onLiveAudioMuteOnWiredHeadsetToggled: (Boolean) -> Unit,
-    onLiveAudioMuteOnPhoneSpeakerToggled: (Boolean) -> Unit,
-    onLiveAudioMuteInSilentOrVibrateToggled: (Boolean) -> Unit,
     onScalingModeSelected: (VideoScalingMode) -> Unit,
     onPlaybackSpeedSelected: (VideoPlaybackSpeed) -> Unit,
     onDimmingChanged: (Float) -> Unit,
@@ -108,15 +92,9 @@ fun LiveScreen(
     onSmoothLoopToggled: (Boolean) -> Unit,
     onPauseInBatterySaverToggled: (Boolean) -> Unit,
     onDoubleTapPauseToggled: (Boolean) -> Unit,
-    setupStatus: AppSetupStatus,
-    onConfigureNotifications: () -> Unit,
-    onConfigureBattery: () -> Unit,
-    onConfigureAutoRevoke: () -> Unit,
-    onOpenLockScreenSettings: () -> Unit,
-    onToggleLockCarouselDone: (Boolean) -> Unit,
-    onReopenSetup: () -> Unit,
     onStatusShown: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    scrollState: ScrollState = rememberScrollState()
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -128,9 +106,9 @@ fun LiveScreen(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        contentWindowInsets = ScaffoldDefaults.contentWindowInsets.only(
-            WindowInsetsSides.Top + WindowInsetsSides.Horizontal
-        ),
+        contentWindowInsets = WindowInsets.statusBars
+            .union(WindowInsets.displayCutout)
+            .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
         topBar = {
             CenterAlignedTopAppBar(
                 title = {
@@ -156,14 +134,6 @@ fun LiveScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                },
-                actions = {
-                    IconButton(onClick = onOpenAudioSettings) {
-                        Icon(
-                            imageVector = Icons.Rounded.Settings,
-                            contentDescription = "Live Wallpaper Settings"
-                        )
-                    }
                 }
             )
         },
@@ -173,14 +143,22 @@ fun LiveScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
                 .padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             val isOverlayOpen = uiState.isPreviewDialogVisible ||
-                uiState.editingTrimCropMode != null ||
-                uiState.isAudioSettingsVisible
-            val isCardPlaybackActive = isLiveTabActive && !isOverlayOpen
+                uiState.editingTrimCropMode != null
+            var isTabTransitionSettled by remember { mutableStateOf(false) }
+            LaunchedEffect(isLiveTabActive, isOverlayOpen) {
+                if (isLiveTabActive && !isOverlayOpen) {
+                    delay(190L)
+                    isTabTransitionSettled = true
+                } else {
+                    isTabTransitionSettled = false
+                }
+            }
+            val isCardPlaybackActive = isLiveTabActive && !isOverlayOpen && isTabTransitionSettled
 
             // Dual Light & Dark Video Cards
             Row(
@@ -198,7 +176,6 @@ fun LiveScreen(
                     onSelectVideoFile = { onSelectVideoFile(ThemeMode.LIGHT) },
                     onPickVideoFolder = { onPickVideoFolder(ThemeMode.LIGHT) },
                     onShuffleFolder = { onShuffleVideoSlot(ThemeMode.LIGHT) },
-                    onEditTrimCrop = { onOpenTrimCropEditor(ThemeMode.LIGHT) },
                     onClearSlot = { onClearVideoSlot(ThemeMode.LIGHT) },
                     modifier = Modifier.weight(1f)
                 )
@@ -214,7 +191,6 @@ fun LiveScreen(
                     onSelectVideoFile = { onSelectVideoFile(ThemeMode.DARK) },
                     onPickVideoFolder = { onPickVideoFolder(ThemeMode.DARK) },
                     onShuffleFolder = { onShuffleVideoSlot(ThemeMode.DARK) },
-                    onEditTrimCrop = { onOpenTrimCropEditor(ThemeMode.DARK) },
                     onClearSlot = { onClearVideoSlot(ThemeMode.DARK) },
                     modifier = Modifier.weight(1f)
                 )
@@ -234,7 +210,7 @@ fun LiveScreen(
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                 ) {
                     if (uiState.preferences.liveLightSlot.hasCustomTransform) {
                         Box(
@@ -259,7 +235,7 @@ fun LiveScreen(
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                 ) {
                     if (uiState.preferences.liveDarkSlot.hasCustomTransform) {
                         Box(
@@ -283,7 +259,7 @@ fun LiveScreen(
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Preview,
@@ -615,57 +591,5 @@ fun LiveScreen(
 
             Spacer(modifier = Modifier.height(12.dp))
         }
-    }
-
-    if (uiState.isPreviewDialogVisible) {
-        LiveVideoPreviewDialog(
-            preferences = uiState.preferences,
-            previewMode = uiState.previewMode,
-            dimmingPercent = uiState.liveDimmingSlider,
-            onSelectPreviewMode = onPreviewModeSelected,
-            onDismiss = onDismissPreview
-        )
-    }
-
-    val editingMode = uiState.editingTrimCropMode
-    if (editingMode != null) {
-        val navBottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-        LiveVideoTrimCropDialog(
-            mode = editingMode,
-            slot = uiState.preferences.videoSlotFor(editingMode),
-            scalingMode = uiState.preferences.videoScalingMode,
-            dimmingPercent = uiState.liveDimmingSlider,
-            bottomInsetPadding = navBottomPadding,
-            onSave = { startMs, endMs, scale, offsetX, offsetY, rotDeg, mirrored ->
-                onSaveTrimAndCrop(editingMode, startMs, endMs, scale, offsetX, offsetY, rotDeg, mirrored)
-            },
-            onDismiss = { onOpenTrimCropEditor(null) }
-        )
-    }
-
-    if (uiState.isAudioSettingsVisible) {
-        LiveAudioSettingsSheet(
-            setupStatus = setupStatus,
-            onConfigureNotifications = onConfigureNotifications,
-            onConfigureBattery = onConfigureBattery,
-            onConfigureAutoRevoke = onConfigureAutoRevoke,
-            onOpenLockScreenSettings = onOpenLockScreenSettings,
-            onToggleLockCarouselDone = onToggleLockCarouselDone,
-            onReopenSetup = {
-                onDismissAudioSettings()
-                onReopenSetup()
-            },
-            preferences = uiState.preferences,
-            volumeSlider = uiState.liveAudioVolumeSlider,
-            onToggleAudioEnabled = onLiveAudioEnabledToggled,
-            onVolumeChanged = onLiveAudioVolumeChanged,
-            onVolumeCommitted = onLiveAudioVolumeCommitted,
-            onToggleMuteWhenMediaPlaying = onLiveAudioMuteWhenMediaPlayingToggled,
-            onToggleMuteOnBluetooth = onLiveAudioMuteOnBluetoothToggled,
-            onToggleMuteOnWiredHeadset = onLiveAudioMuteOnWiredHeadsetToggled,
-            onToggleMuteOnPhoneSpeaker = onLiveAudioMuteOnPhoneSpeakerToggled,
-            onToggleMuteInSilentOrVibrate = onLiveAudioMuteInSilentOrVibrateToggled,
-            onDismiss = onDismissAudioSettings
-        )
     }
 }

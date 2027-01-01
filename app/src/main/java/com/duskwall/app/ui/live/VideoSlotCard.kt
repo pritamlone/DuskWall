@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -25,7 +26,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Crop
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
@@ -49,14 +49,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -81,6 +82,9 @@ import coil3.video.videoFrameMicros
 import com.duskwall.app.domain.model.ThemeMode
 import com.duskwall.app.domain.model.VideoScalingMode
 import com.duskwall.app.domain.model.VideoSlotConfig
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import java.io.File
 
 private const val MAX_CARD_PREVIEW_DURATION_MS = 5_000L
@@ -98,7 +102,6 @@ fun VideoSlotCard(
     onSelectVideoFile: () -> Unit,
     onPickVideoFolder: () -> Unit,
     onShuffleFolder: () -> Unit,
-    onEditTrimCrop: () -> Unit,
     onClearSlot: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -175,20 +178,52 @@ fun VideoSlotCard(
 
             val activeStaticModelUri = if (!useVideoFallback) thumbUri else videoUri
             val canShowStaticPreview = activeStaticModelUri != null && !staticPreviewFailed
-            val activeVideoUri = videoUri?.takeIf { isPlaybackActive && isStarted && !videoPlaybackFailed }
+
+            // Defer ExoPlayer + TextureView creation slightly when card mounts/attaches so
+            // simultaneous Light & Dark video initialization doesn't block Frame 1.
+            var playerAttached by remember(videoUri, isPlaybackActive, isStarted) {
+                mutableStateOf(false)
+            }
+            val staggerMs = if (isDarkSlot) 110L else 0L
+            LaunchedEffect(videoUri, isPlaybackActive, isStarted, staggerMs) {
+                if (videoUri != null && isPlaybackActive && isStarted) {
+                    if (staggerMs > 0L) delay(staggerMs)
+                    playerAttached = true
+                } else {
+                    playerAttached = false
+                }
+            }
+
+            val activeVideoUri = videoUri?.takeIf {
+                playerAttached && isPlaybackActive && isStarted && !videoPlaybackFailed
+            }
             val canShowPreview = canShowStaticPreview || (activeVideoUri != null && hasRenderedVideoFrame)
 
             if (canShowStaticPreview) {
-                val imageRequest = remember(activeStaticModelUri, useVideoFallback, thumbnailRevision) {
+                val thumbLastModified by produceState(
+                    initialValue = 0L,
+                    key1 = activeStaticModelUri,
+                    key2 = useVideoFallback,
+                    key3 = thumbnailRevision
+                ) {
+                    val uriStr = activeStaticModelUri
+                    value = if (!useVideoFallback && uriStr != null && uriStr.startsWith("file://")) {
+                        withContext(Dispatchers.IO) {
+                            Uri.parse(uriStr).path?.let { File(it).lastModified() } ?: 0L
+                        }
+                    } else {
+                        0L
+                    }
+                }
+                val imageRequest = remember(activeStaticModelUri, useVideoFallback, thumbLastModified, thumbnailRevision) {
                     val parsed = Uri.parse(activeStaticModelUri)
                     ImageRequest.Builder(context)
                         .data(parsed)
-                        .crossfade(true)
+                        .crossfade(false)
                         .allowHardware(false)
                         .apply {
                             if (!useVideoFallback && parsed.scheme == "file") {
-                                val modified = parsed.path?.let { File(it).lastModified() } ?: 0L
-                                val keySuffix = "#$modified#$thumbnailRevision"
+                                val keySuffix = "#$thumbLastModified#$thumbnailRevision"
                                 memoryCacheKey("$activeStaticModelUri$keySuffix")
                                 diskCacheKey("$activeStaticModelUri$keySuffix")
                             } else if (useVideoFallback) {
@@ -231,28 +266,27 @@ fun VideoSlotCard(
                     },
                     modifier = Modifier
                         .fillMaxSize()
-                        .alpha(videoAlpha)
+                        .graphicsLayer { alpha = videoAlpha }
                 )
             }
 
             if (canShowPreview) {
                 val animatedDimAlpha by animateFloatAsState(
                     targetValue = if (isDarkSlot) dimmingOverlayAlpha.coerceIn(0f, 0.60f) else 0f,
-                    animationSpec = tween(durationMillis = 160),
+                    animationSpec = tween(durationMillis = 150),
                     label = "videoCardDimmingAlpha"
                 )
-                if (animatedDimAlpha > 0.005f) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(Color.Black.copy(alpha = animatedDimAlpha))
-                    )
-                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer { alpha = animatedDimAlpha }
+                        .background(Color.Black)
+                )
 
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(118.dp)
+                        .fillMaxHeight(0.5f)
                         .align(Alignment.BottomCenter)
                         .background(
                             Brush.verticalGradient(
@@ -308,48 +342,19 @@ fun VideoSlotCard(
                     }
 
                     if (slot.isConfigured) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                        IconButton(
+                            onClick = onClearSlot,
+                            modifier = Modifier.size(32.dp),
+                            colors = IconButtonDefaults.iconButtonColors(
+                                containerColor = Color.Black.copy(alpha = 0.56f),
+                                contentColor = Color.White
+                            )
                         ) {
-                            if (!slot.videoUri.isNullOrBlank()) {
-                                IconButton(
-                                    onClick = onEditTrimCrop,
-                                    modifier = Modifier.size(32.dp),
-                                    colors = IconButtonDefaults.iconButtonColors(
-                                        containerColor = if (slot.hasCustomTransform) {
-                                            accentColor
-                                        } else {
-                                            Color.Black.copy(alpha = 0.56f)
-                                        },
-                                        contentColor = if (slot.hasCustomTransform) {
-                                            Color.Black
-                                        } else {
-                                            Color.White
-                                        }
-                                    )
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Crop,
-                                        contentDescription = "Trim and crop ${mode.name} video",
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                }
-                            }
-                            IconButton(
-                                onClick = onClearSlot,
-                                modifier = Modifier.size(32.dp),
-                                colors = IconButtonDefaults.iconButtonColors(
-                                    containerColor = Color.Black.copy(alpha = 0.56f),
-                                    contentColor = Color.White
-                                )
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Close,
-                                    contentDescription = "Clear ${mode.name} video slot",
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
+                            Icon(
+                                imageVector = Icons.Rounded.Close,
+                                contentDescription = "Clear ${mode.name} video slot",
+                                modifier = Modifier.size(16.dp)
+                            )
                         }
                     }
                 }
@@ -426,7 +431,6 @@ fun VideoSlotCard(
                                 Text(
                                     text = summary,
                                     style = MaterialTheme.typography.labelSmall,
-                                    fontSize = 10.sp,
                                     color = Color.White,
                                     maxLines = 1,
                                     softWrap = false,
@@ -452,11 +456,12 @@ fun VideoSlotCard(
                                         )
                                         Text(
                                             text = if (slot.exceedsDurationLimit) ">30s" else ">1080p",
-                                            fontSize = 10.sp,
+                                            style = MaterialTheme.typography.labelSmall,
                                             color = Color(0xFFFFE5C7),
                                             fontWeight = FontWeight.Medium,
                                             maxLines = 1,
-                                            softWrap = false
+                                            softWrap = false,
+                                            overflow = TextOverflow.Ellipsis
                                         )
                                     }
                                 }
@@ -687,11 +692,18 @@ private fun SlotLoopingVideoPreview(
             videoWidth = videoWidth,
             videoHeight = videoHeight,
             scalingMode = VideoScalingMode.FILL,
+            cropPreset = slot.cropPreset,
             cropScale = slot.cropScale,
             cropOffsetX = slot.cropOffsetX,
             cropOffsetY = slot.cropOffsetY,
             rotationDegrees = slot.normalizedRotation,
             isMirrored = slot.isMirrored,
+            flipVertical = slot.flipVertical,
+            brightness = slot.brightness,
+            contrast = slot.contrast,
+            saturation = slot.saturation,
+            blurRadius = slot.blurRadius,
+            blurStyle = slot.blurStyle,
             modifier = modifier
         )
     }

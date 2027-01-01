@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -27,8 +28,10 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -99,7 +102,9 @@ fun BookmarksScreen(
     onApplyUnsplash: (UnsplashPhoto, ThemeMode) -> Unit,
     onSelectUnsplashDetail: (SavedUnsplashWallpaper?) -> Unit,
     onStatusShown: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    localGridState: LazyGridState = rememberLazyGridState(),
+    unsplashGridState: LazyGridState = rememberLazyGridState()
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     val effectiveSection = if (isUnsplashAvailable) uiState.selectedSection else SavedSection.LOCAL
@@ -192,17 +197,21 @@ fun BookmarksScreen(
 
             Crossfade(
                 targetState = effectiveSection,
-                animationSpec = tween(durationMillis = 240),
+                animationSpec = tween(durationMillis = 150),
                 label = "savedSectionCrossfade",
                 modifier = Modifier.fillMaxSize()
             ) { section ->
                 when (section) {
                     SavedSection.LOCAL -> {
-                        val favoritesCount = uiState.localWallpapers.count { it.isFavorite }
-                        val displayed = if (uiState.localFavoritesOnly) {
-                            uiState.localWallpapers.filter { it.isFavorite }
-                        } else {
-                            uiState.localWallpapers
+                        val favoritesCount = remember(uiState.localWallpapers) {
+                            uiState.localWallpapers.count { it.isFavorite }
+                        }
+                        val displayed = remember(uiState.localWallpapers, uiState.localFavoritesOnly) {
+                            if (uiState.localFavoritesOnly) {
+                                uiState.localWallpapers.filter { it.isFavorite }
+                            } else {
+                                uiState.localWallpapers
+                            }
                         }
                         SavedSectionContent(
                             favoritesCount = favoritesCount,
@@ -216,18 +225,27 @@ fun BookmarksScreen(
                             }
                         ) {
                             LazyVerticalGrid(
+                                state = localGridState,
                                 columns = GridCells.Fixed(2),
                                 contentPadding = PaddingValues(16.dp),
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 verticalArrangement = Arrangement.spacedBy(12.dp),
                                 modifier = Modifier.fillMaxSize()
                             ) {
-                                items(displayed, key = { it.uri }) { item ->
+                                items(
+                                    items = displayed,
+                                    key = { it.uri },
+                                    contentType = { it.mediaType.name }
+                                ) { item ->
                                     val isVideo = item.mediaType == LocalMediaType.VIDEO
-                                    val previewModel = if (isVideo && !item.thumbnailUri.isNullOrBlank()) {
-                                        Uri.parse(item.thumbnailUri)
+                                    val rawModel = if (isVideo && !item.thumbnailUri.isNullOrBlank()) {
+                                        item.thumbnailUri
                                     } else {
-                                        Uri.parse(item.uri)
+                                        item.uri
+                                    }
+                                    val previewModel = remember(rawModel) { Uri.parse(rawModel) }
+                                    val coverCacheKey = remember(item.uri, item.thumbnailUri, item.mediaType) {
+                                        "local_cover_${item.mediaType.name}_$rawModel"
                                     }
                                     val videoBadge = if (isVideo) {
                                         val sec = item.durationMs?.let { ((it + 500L) / 1000L).coerceAtLeast(1L) }
@@ -237,6 +255,7 @@ fun BookmarksScreen(
                                     }
                                     SavedWallpaperCard(
                                         imageData = previewModel,
+                                        memoryCacheKey = coverCacheKey,
                                         label = item.displayName ?: if (isVideo) "Local Video" else "Local Wallpaper",
                                         labelUrl = null,
                                         badgeText = videoBadge,
@@ -247,7 +266,11 @@ fun BookmarksScreen(
                                         onRemove = { onRemoveLocal(item) },
                                         onSetLight = { onApplyLocal(item, ThemeMode.LIGHT) },
                                         onSetDark = { onApplyLocal(item, ThemeMode.DARK) },
-                                        modifier = Modifier.animateItem()
+                                        modifier = Modifier.animateItem(
+                                            fadeInSpec = tween(140),
+                                            fadeOutSpec = tween(120),
+                                            placementSpec = tween(150)
+                                        )
                                     )
                                 }
                             }
@@ -255,11 +278,15 @@ fun BookmarksScreen(
                     }
 
                     SavedSection.UNSPLASH -> {
-                        val favoritesCount = uiState.unsplashWallpapers.count { it.isFavorite }
-                        val displayed = if (uiState.unsplashFavoritesOnly) {
-                            uiState.unsplashWallpapers.filter { it.isFavorite }
-                        } else {
-                            uiState.unsplashWallpapers
+                        val favoritesCount = remember(uiState.unsplashWallpapers) {
+                            uiState.unsplashWallpapers.count { it.isFavorite }
+                        }
+                        val displayed = remember(uiState.unsplashWallpapers, uiState.unsplashFavoritesOnly) {
+                            if (uiState.unsplashFavoritesOnly) {
+                                uiState.unsplashWallpapers.filter { it.isFavorite }
+                            } else {
+                                uiState.unsplashWallpapers
+                            }
                         }
                         SavedSectionContent(
                             favoritesCount = favoritesCount,
@@ -273,15 +300,21 @@ fun BookmarksScreen(
                             }
                         ) {
                             LazyVerticalGrid(
+                                state = unsplashGridState,
                                 columns = GridCells.Fixed(2),
                                 contentPadding = PaddingValues(16.dp),
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 verticalArrangement = Arrangement.spacedBy(12.dp),
                                 modifier = Modifier.fillMaxSize()
                             ) {
-                                items(displayed, key = { it.photo.id }) { item ->
+                                items(
+                                    items = displayed,
+                                    key = { it.photo.id },
+                                    contentType = { "saved_unsplash_card" }
+                                ) { item ->
                                     SavedWallpaperCard(
                                         imageData = item.photo.thumbUrl,
+                                        memoryCacheKey = "cover_${item.photo.id}",
                                         label = item.photo.attributionText,
                                         labelUrl = item.photo.attributionUrlWithUtm,
                                         badgeText = null,
@@ -292,7 +325,11 @@ fun BookmarksScreen(
                                         onRemove = { onRemoveUnsplash(item.photo) },
                                         onSetLight = { onApplyUnsplash(item.photo, ThemeMode.LIGHT) },
                                         onSetDark = { onApplyUnsplash(item.photo, ThemeMode.DARK) },
-                                        modifier = Modifier.animateItem()
+                                        modifier = Modifier.animateItem(
+                                            fadeInSpec = tween(140),
+                                            fadeOutSpec = tween(120),
+                                            placementSpec = tween(150)
+                                        )
                                     )
                                 }
                             }
@@ -430,6 +467,7 @@ private fun SavedSectionContent(
 @Composable
 private fun SavedWallpaperCard(
     imageData: Any,
+    memoryCacheKey: String,
     label: String,
     labelUrl: String?,
     badgeText: String?,
@@ -444,6 +482,14 @@ private fun SavedWallpaperCard(
 ) {
     val context = LocalContext.current
     val shape = RoundedCornerShape(22.dp)
+    val imageRequest = remember(imageData, memoryCacheKey) {
+        ImageRequest.Builder(context)
+            .data(imageData)
+            .memoryCacheKey(memoryCacheKey)
+            .crossfade(false)
+            .allowHardware(false)
+            .build()
+    }
 
     Surface(
         modifier = modifier
@@ -459,11 +505,7 @@ private fun SavedWallpaperCard(
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             AsyncImage(
-                model = ImageRequest.Builder(context)
-                    .data(imageData)
-                    .crossfade(true)
-                    .allowHardware(false)
-                    .build(),
+                model = imageRequest,
                 contentDescription = label,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
@@ -473,7 +515,7 @@ private fun SavedWallpaperCard(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(110.dp)
+                    .fillMaxHeight(0.5f)
                     .align(Alignment.BottomCenter)
                     .background(
                         Brush.verticalGradient(
@@ -548,7 +590,7 @@ private fun SavedWallpaperCard(
                             )
                             Text(
                                 text = badgeText,
-                                fontSize = 10.sp,
+                                style = MaterialTheme.typography.labelSmall,
                                 color = Color.White,
                                 fontWeight = FontWeight.Medium
                             )
@@ -596,11 +638,12 @@ private fun SavedWallpaperCard(
                             Spacer(modifier = Modifier.size(3.dp))
                             Text(
                                 text = "Set Light",
-                                fontSize = 10.sp,
+                                style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = Color.White,
                                 maxLines = 1,
-                                softWrap = false
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
@@ -625,11 +668,12 @@ private fun SavedWallpaperCard(
                             Spacer(modifier = Modifier.size(3.dp))
                             Text(
                                 text = "Set Dark",
-                                fontSize = 10.sp,
+                                style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onPrimary,
                                 maxLines = 1,
-                                softWrap = false
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }

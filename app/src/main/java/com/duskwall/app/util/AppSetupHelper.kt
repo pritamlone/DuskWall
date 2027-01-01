@@ -123,6 +123,23 @@ object AppSetupHelper {
         return "Turn off $featureName in Display settings so it doesn't override DuskWall."
     }
 
+    fun oemBatteryOptimizationHint(): String {
+        val mfg = Build.MANUFACTURER.orEmpty().lowercase()
+        return when {
+            mfg.contains("samsung") -> "Allow Unrestricted battery & remove DuskWall from Sleeping apps (Device Care)."
+            mfg.contains("xiaomi") || mfg.contains("redmi") || mfg.contains("poco") -> "Enable Autostart and set Battery saver to No restrictions in App Info."
+            mfg.contains("oppo") || mfg.contains("realme") || mfg.contains("oneplus") -> "Allow background activity & auto-launch in Battery settings."
+            mfg.contains("vivo") || mfg.contains("iqoo") -> "Enable high background power consumption & Autostart in Battery settings."
+            else -> "Set Battery usage to Unrestricted so theme sync isn't delayed after closing the app."
+        }
+    }
+
+    fun hasLiveWallpaperSupport(context: Context): Boolean {
+        return runCatching {
+            context.packageManager.hasSystemFeature(PackageManager.FEATURE_LIVE_WALLPAPER)
+        }.getOrDefault(false)
+    }
+
     private fun tryStartActivity(context: Context, intent: Intent): Boolean {
         return runCatching {
             context.startActivity(intent)

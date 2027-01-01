@@ -1,5 +1,6 @@
 package com.duskwall.app.ui.live
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -8,11 +9,17 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
@@ -30,7 +37,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -40,13 +46,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.window.DialogWindowProvider
-import androidx.core.view.WindowCompat
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.PlaybackParameters
@@ -69,33 +71,21 @@ fun LiveVideoPreviewDialog(
 ) {
     val animatedDimAlpha by animateFloatAsState(
         targetValue = if (previewMode == ThemeMode.DARK) dimmingPercent.coerceIn(0f, 0.60f) else 0f,
-        animationSpec = tween(durationMillis = 250),
+        animationSpec = tween(durationMillis = 150),
         label = "videoPreviewDimmingAlpha"
     )
 
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(
-            usePlatformDefaultWidth = false,
-            decorFitsSystemWindows = false
-        )
-    ) {
-        val dialogView = LocalView.current
-        SideEffect {
-            val window = (dialogView.parent as? DialogWindowProvider)?.window
-            if (window != null) {
-                WindowCompat.setDecorFitsSystemWindows(window, false)
-            }
-        }
+    BackHandler(onBack = onDismiss)
 
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black)
-        ) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black)
+            .pointerInput(Unit) {}
+    ) {
             Crossfade(
                 targetState = previewMode,
-                animationSpec = tween(durationMillis = 280),
+                animationSpec = tween(durationMillis = 150),
                 label = "videoPreviewModeCrossfade"
             ) { mode ->
                 val slot = preferences.videoSlotFor(mode)
@@ -122,18 +112,21 @@ fun LiveVideoPreviewDialog(
                 }
             }
 
-            if (animatedDimAlpha > 0.005f) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(Color.Black.copy(alpha = animatedDimAlpha))
-                )
-            }
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { alpha = animatedDimAlpha }
+                    .background(Color.Black)
+            )
 
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .statusBarsPadding()
+                    .windowInsetsPadding(
+                        WindowInsets.statusBars
+                            .union(WindowInsets.displayCutout)
+                            .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+                    )
                     .padding(horizontal = 16.dp, vertical = 12.dp)
                     .align(Alignment.TopCenter)
             ) {
@@ -217,7 +210,6 @@ fun LiveVideoPreviewDialog(
                 }
             }
         }
-    }
 }
 
 @Composable
@@ -308,11 +300,18 @@ private fun SilentPreviewVideoPlayer(
         videoWidth = videoWidth,
         videoHeight = videoHeight,
         scalingMode = scalingMode,
+        cropPreset = slot.cropPreset,
         cropScale = slot.cropScale,
         cropOffsetX = slot.cropOffsetX,
         cropOffsetY = slot.cropOffsetY,
         rotationDegrees = slot.normalizedRotation,
         isMirrored = slot.isMirrored,
+        flipVertical = slot.flipVertical,
+        brightness = slot.brightness,
+        contrast = slot.contrast,
+        saturation = slot.saturation,
+        blurRadius = slot.blurRadius,
+        blurStyle = slot.blurStyle,
         modifier = modifier.graphicsLayer { alpha = loopAlpha }
     )
 }

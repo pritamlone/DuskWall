@@ -29,6 +29,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -56,6 +57,14 @@ fun UnsplashPhotoDetailSheet(
 ) {
     val context = LocalContext.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val imageRequest = remember(photo.id, photo.regularUrl) {
+        ImageRequest.Builder(context)
+            .data(photo.regularUrl)
+            .memoryCacheKey("detail_${photo.id}")
+            .placeholderMemoryCacheKey("cover_${photo.id}")
+            .crossfade(false)
+            .build()
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -70,10 +79,7 @@ fun UnsplashPhotoDetailSheet(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             AsyncImage(
-                model = ImageRequest.Builder(context)
-                    .data(photo.regularUrl)
-                    .crossfade(true)
-                    .build(),
+                model = imageRequest,
                 contentDescription = photo.description ?: photo.attributionText,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier

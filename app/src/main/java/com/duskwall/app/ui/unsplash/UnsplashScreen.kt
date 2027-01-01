@@ -15,14 +15,20 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.items
+import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -84,7 +90,9 @@ fun UnsplashScreen(
     onToggleFavorite: (UnsplashPhoto) -> Unit,
     onApplyPhoto: (UnsplashPhoto, ThemeMode) -> Unit,
     onStatusShown: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    categoryListState: LazyListState = rememberLazyListState(),
+    gridState: LazyStaggeredGridState = rememberLazyStaggeredGridState()
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -124,6 +132,7 @@ fun UnsplashScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .imePadding()
         ) {
             OutlinedTextField(
                 value = uiState.searchQuery,
@@ -147,10 +156,15 @@ fun UnsplashScreen(
             )
 
             LazyRow(
+                state = categoryListState,
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(UnsplashCategory.entries) { category ->
+                items(
+                    items = UnsplashCategory.entries,
+                    key = { it.name },
+                    contentType = { "unsplash_category_chip" }
+                ) { category ->
                     FilterChip(
                         selected = uiState.selectedCategory == category,
                         onClick = { onSelectCategory(category) },
@@ -177,13 +191,18 @@ fun UnsplashScreen(
                     }
                     else -> {
                         LazyVerticalStaggeredGrid(
+                            state = gridState,
                             columns = StaggeredGridCells.Fixed(2),
                             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                             verticalItemSpacing = 12.dp,
                             modifier = Modifier.fillMaxSize()
                         ) {
-                            items(uiState.photos, key = { it.id }) { photo ->
+                            items(
+                                items = uiState.photos,
+                                key = { it.id },
+                                contentType = { "unsplash_grid_card" }
+                            ) { photo ->
                                 UnsplashGridCard(
                                     photo = photo,
                                     isBookmarked = photo.id in uiState.bookmarkedIds,
@@ -232,6 +251,13 @@ fun UnsplashGridCard(
 ) {
     val context = LocalContext.current
     val shape = RoundedCornerShape(22.dp)
+    val imageRequest = remember(photo.id, photo.thumbUrl) {
+        ImageRequest.Builder(context)
+            .data(photo.thumbUrl)
+            .memoryCacheKey("cover_${photo.id}")
+            .crossfade(false)
+            .build()
+    }
 
     Surface(
         modifier = modifier
@@ -244,10 +270,7 @@ fun UnsplashGridCard(
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             AsyncImage(
-                model = ImageRequest.Builder(context)
-                    .data(photo.thumbUrl)
-                    .crossfade(true)
-                    .build(),
+                model = imageRequest,
                 contentDescription = photo.description ?: photo.attributionText,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
@@ -257,7 +280,7 @@ fun UnsplashGridCard(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(108.dp)
+                    .fillMaxHeight(0.5f)
                     .align(Alignment.BottomCenter)
                     .background(
                         Brush.verticalGradient(
@@ -361,11 +384,12 @@ fun UnsplashGridCard(
                             Spacer(modifier = Modifier.size(3.dp))
                             Text(
                                 text = "Set Light",
-                                fontSize = 10.sp,
+                                style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = Color.White,
                                 maxLines = 1,
-                                softWrap = false
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
@@ -390,11 +414,12 @@ fun UnsplashGridCard(
                             Spacer(modifier = Modifier.size(3.dp))
                             Text(
                                 text = "Set Dark",
-                                fontSize = 10.sp,
+                                style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onPrimary,
                                 maxLines = 1,
-                                softWrap = false
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }

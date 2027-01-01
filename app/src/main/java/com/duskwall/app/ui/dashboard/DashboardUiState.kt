@@ -10,7 +10,6 @@ data class DashboardUiState(
     val previewMode: ThemeMode = ThemeMode.DARK,
     val isPreviewDialogVisible: Boolean = false,
     val editingStaticMode: ThemeMode? = null,
-    val isSettingsVisible: Boolean = false,
     val liveDimmingSlider: Float = 0.15f,
     val isUnsplashAvailable: Boolean = false,
     val statusMessage: String? = null,

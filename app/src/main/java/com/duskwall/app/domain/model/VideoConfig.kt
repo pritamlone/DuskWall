@@ -5,6 +5,17 @@ enum class VideoScalingMode(val label: String) {
     FIT("Fit")
 }
 
+enum class VideoBlurStyle(val label: String) {
+    NORMAL("Normal"),
+    LIQUID_GLASS("Liquid Glass");
+
+    companion object {
+        fun fromName(name: String?): VideoBlurStyle {
+            return entries.firstOrNull { it.name == name } ?: NORMAL
+        }
+    }
+}
+
 enum class VideoPlaybackSpeed(val multiplier: Float, val label: String) {
     SPEED_0_5(0.5f, "0.5x"),
     SPEED_0_75(0.75f, "0.75x"),
@@ -18,6 +29,23 @@ enum class VideoPlaybackSpeed(val multiplier: Float, val label: String) {
     }
 }
 
+data class VideoTransformEdits(
+    val trimStartMs: Long = 0L,
+    val trimEndMs: Long? = null,
+    val cropPreset: StaticCropPreset = StaticCropPreset.FILL_CROP,
+    val cropScale: Float = 1f,
+    val cropOffsetX: Float = 0f,
+    val cropOffsetY: Float = 0f,
+    val rotationDegrees: Int = 0,
+    val isMirrored: Boolean = false,
+    val flipVertical: Boolean = false,
+    val brightness: Float = 0f,
+    val contrast: Float = 1f,
+    val saturation: Float = 1f,
+    val blurRadius: Float = 0f,
+    val blurStyle: VideoBlurStyle = VideoBlurStyle.NORMAL
+)
+
 data class VideoSlotConfig(
     val videoUri: String? = null,
     val folderUri: String? = null,
@@ -27,11 +55,18 @@ data class VideoSlotConfig(
     val height: Int? = null,
     val trimStartMs: Long = 0L,
     val trimEndMs: Long? = null,
+    val cropPreset: StaticCropPreset = StaticCropPreset.FILL_CROP,
     val cropScale: Float = 1f,
     val cropOffsetX: Float = 0f,
     val cropOffsetY: Float = 0f,
     val rotationDegrees: Int = 0,
-    val isMirrored: Boolean = false
+    val isMirrored: Boolean = false,
+    val flipVertical: Boolean = false,
+    val brightness: Float = 0f,
+    val contrast: Float = 1f,
+    val saturation: Float = 1f,
+    val blurRadius: Float = 0f,
+    val blurStyle: VideoBlurStyle = VideoBlurStyle.NORMAL
 ) {
     val isFolderMode: Boolean
         get() = !folderUri.isNullOrBlank()
@@ -51,12 +86,25 @@ data class VideoSlotConfig(
         }
 
     val hasCustomCrop: Boolean
-        get() = kotlin.math.abs(cropScale - 1f) > 0.01f ||
+        get() = cropPreset != StaticCropPreset.FILL_CROP ||
+            kotlin.math.abs(cropScale - 1f) > 0.01f ||
             kotlin.math.abs(cropOffsetX) > 0.01f ||
             kotlin.math.abs(cropOffsetY) > 0.01f
 
+    val hasCustomAdjustments: Boolean
+        get() = kotlin.math.abs(brightness) > 0.005f ||
+            kotlin.math.abs(contrast - 1f) > 0.005f ||
+            kotlin.math.abs(saturation - 1f) > 0.005f ||
+            blurRadius > 0.25f ||
+            blurStyle != VideoBlurStyle.NORMAL
+
     val hasCustomTransform: Boolean
-        get() = hasCustomTrim || hasCustomCrop || normalizedRotation != 0 || isMirrored
+        get() = hasCustomTrim ||
+            hasCustomCrop ||
+            normalizedRotation != 0 ||
+            isMirrored ||
+            flipVertical ||
+            hasCustomAdjustments
 
     val effectiveDurationMs: Long?
         get() {

@@ -1,6 +1,7 @@
 package com.duskwall.app.ui.components
 
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -23,41 +24,26 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.RotateRight
-import androidx.compose.material.icons.rounded.BlurOn
-import androidx.compose.material.icons.rounded.Brightness6
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Contrast
 import androidx.compose.material.icons.rounded.Crop
 import androidx.compose.material.icons.rounded.DarkMode
-import androidx.compose.material.icons.rounded.Flip
 import androidx.compose.material.icons.rounded.LightMode
-import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.RestartAlt
-import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -80,17 +66,14 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.window.DialogWindowProvider
-import androidx.core.view.WindowCompat
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.allowHardware
+import coil3.request.crossfade
+import coil3.size.Precision
 import com.duskwall.app.domain.model.StaticCropPreset
 import com.duskwall.app.domain.model.StaticImageEdit
 import com.duskwall.app.domain.model.ThemeMode
@@ -152,35 +135,23 @@ fun StaticImageEditorDialog(
         blurRadius = blurRadius
     ).clamped()
 
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(
-            usePlatformDefaultWidth = false,
-            decorFitsSystemWindows = false
-        )
-    ) {
-        val dialogView = LocalView.current
-        SideEffect {
-            val window = (dialogView.parent as? DialogWindowProvider)?.window
-            if (window != null) {
-                WindowCompat.setDecorFitsSystemWindows(window, false)
-            }
-        }
+    BackHandler(onBack = onDismiss)
 
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color(0xFF0A0B0E))
-                .statusBarsPadding()
-                .navigationBarsPadding()
-                .padding(
-                    start = 16.dp,
-                    end = 16.dp,
-                    top = 12.dp,
-                    bottom = 12.dp + bottomInsetPadding
-                ),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xFF0A0B0E))
+            .pointerInput(Unit) {}
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .padding(
+                start = 16.dp,
+                end = 16.dp,
+                top = 12.dp,
+                bottom = 12.dp + bottomInsetPadding
+            ),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
             // Top bar
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -325,11 +296,19 @@ fun StaticImageEditorDialog(
                                 .clipToBounds(),
                             contentAlignment = Alignment.Center
                         ) {
-                            AsyncImage(
-                                model = ImageRequest.Builder(context)
+                            val editorRequest = remember(imageUri, mode) {
+                                ImageRequest.Builder(context)
                                     .data(Uri.parse(imageUri))
+                                    .size(1440, 2560)
+                                    .precision(Precision.INEXACT)
+                                    .memoryCacheKey("editor_${mode.name}_$imageUri")
+                                    .placeholderMemoryCacheKey("slot_${mode.name}_$imageUri")
+                                    .crossfade(false)
                                     .allowHardware(false)
-                                    .build(),
+                                    .build()
+                            }
+                            AsyncImage(
+                                model = editorRequest,
                                 contentDescription = "Static wallpaper edit preview",
                                 contentScale = ContentScale.FillBounds,
                                 colorFilter = ColorFilter.colorMatrix(ColorMatrix(colorMatrixValues)),
@@ -528,201 +507,44 @@ fun StaticImageEditorDialog(
                     }
 
                     if (activeTab == StaticEditorTab.TRANSFORM) {
-                        // Aspect-Ratio Presets
-                        LazyRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            contentPadding = PaddingValues(vertical = 2.dp)
-                        ) {
-                            items(StaticCropPreset.entries) { preset ->
-                                FilterChip(
-                                    selected = cropPreset == preset,
-                                    onClick = {
-                                        cropPreset = preset
-                                        cropScale = 1f
-                                        cropOffsetX = 0f
-                                        cropOffsetY = 0f
-                                    },
-                                    label = { Text(preset.label) },
-                                    colors = editorChipColors(),
-                                    border = editorChipBorder(selected = cropPreset == preset),
-                                    shape = RoundedCornerShape(14.dp)
-                                )
+                        CropPresetSelectorRow(
+                            selectedPreset = cropPreset,
+                            onSelectPreset = { preset ->
+                                cropPreset = preset
+                                cropScale = 1f
+                                cropOffsetX = 0f
+                                cropOffsetY = 0f
                             }
-                        }
+                        )
 
-                        // Rotate & Flip controls
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            FilledTonalButton(
-                                onClick = {
-                                    rotationDegrees = (rotationDegrees + 90) % 360
-                                    cropOffsetX = 0f
-                                    cropOffsetY = 0f
-                                },
-                                colors = ButtonDefaults.filledTonalButtonColors(
-                                    containerColor = if (rotationDegrees != 0) {
-                                        Color(0xFF3949AB)
-                                    } else {
-                                        Color.White.copy(alpha = 0.14f)
-                                    },
-                                    contentColor = Color.White
-                                ),
-                                contentPadding = PaddingValues(horizontal = 10.dp),
-                                shape = RoundedCornerShape(14.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Rounded.RotateRight,
-                                    contentDescription = "Rotate 90 degrees",
-                                    modifier = Modifier.size(17.dp)
-                                )
-                                Spacer(modifier = Modifier.width(5.dp))
-                                Text("${rotationDegrees}°")
-                            }
-
-                            FilterChip(
-                                selected = flipHorizontal,
-                                onClick = { flipHorizontal = !flipHorizontal },
-                                label = { Text("Flip H") },
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Flip,
-                                        contentDescription = "Flip Horizontal",
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                },
-                                colors = editorChipColors(),
-                                border = editorChipBorder(selected = flipHorizontal),
-                                shape = RoundedCornerShape(14.dp)
-                            )
-
-                            FilterChip(
-                                selected = flipVertical,
-                                onClick = { flipVertical = !flipVertical },
-                                label = { Text("Flip V") },
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = Icons.Rounded.SwapVert,
-                                        contentDescription = "Flip Vertical",
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                },
-                                colors = editorChipColors(),
-                                border = editorChipBorder(selected = flipVertical),
-                                shape = RoundedCornerShape(14.dp)
-                            )
-                        }
+                        OrientationControlRow(
+                            rotationDegrees = rotationDegrees,
+                            flipHorizontal = flipHorizontal,
+                            flipVertical = flipVertical,
+                            onRotate = {
+                                rotationDegrees = (rotationDegrees + 90) % 360
+                                cropOffsetX = 0f
+                                cropOffsetY = 0f
+                            },
+                            onToggleFlipHorizontal = { flipHorizontal = !flipHorizontal },
+                            onToggleFlipVertical = { flipVertical = !flipVertical }
+                        )
                     } else {
-                        // Tone & Blur Adjustments
-                        EditorSliderRow(
-                            icon = Icons.Rounded.Brightness6,
-                            label = "Brightness",
-                            valueText = "${if (brightness >= 0f) "+" else ""}${(brightness * 100).roundToInt()}%",
-                            value = brightness,
-                            valueRange = StaticImageEdit.MIN_BRIGHTNESS..StaticImageEdit.MAX_BRIGHTNESS,
-                            onValueChange = { brightness = it }
-                        )
-                        EditorSliderRow(
-                            icon = Icons.Rounded.Contrast,
-                            label = "Contrast",
-                            valueText = "${(contrast * 100).roundToInt()}%",
-                            value = contrast,
-                            valueRange = StaticImageEdit.MIN_CONTRAST..StaticImageEdit.MAX_CONTRAST,
-                            onValueChange = { contrast = it }
-                        )
-                        EditorSliderRow(
-                            icon = Icons.Rounded.Palette,
-                            label = "Saturation",
-                            valueText = "${(saturation * 100).roundToInt()}%",
-                            value = saturation,
-                            valueRange = StaticImageEdit.MIN_SATURATION..StaticImageEdit.MAX_SATURATION,
-                            onValueChange = { saturation = it }
-                        )
-                        EditorSliderRow(
-                            icon = Icons.Rounded.BlurOn,
-                            label = "Background Blur",
-                            valueText = "${blurRadius.roundToInt()}px",
-                            value = blurRadius,
-                            valueRange = 0f..StaticImageEdit.MAX_BLUR_RADIUS,
-                            onValueChange = { blurRadius = it }
+                        ToneAndBlurControlPanel(
+                            brightness = brightness,
+                            contrast = contrast,
+                            saturation = saturation,
+                            blurRadius = blurRadius,
+                            onBrightnessChange = { brightness = it },
+                            onContrastChange = { contrast = it },
+                            onSaturationChange = { saturation = it },
+                            onBlurRadiusChange = { blurRadius = it }
                         )
                     }
                 }
             }
         }
-    }
 }
-
-@Composable
-private fun EditorSliderRow(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    label: String,
-    valueText: String,
-    value: Float,
-    valueRange: ClosedFloatingPointRange<Float>,
-    onValueChange: (Float) -> Unit
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = Color(0xFF9BB1FF),
-                    modifier = Modifier.size(16.dp)
-                )
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = Color.White
-                )
-            }
-            Text(
-                text = valueText,
-                style = MaterialTheme.typography.labelMedium,
-                color = Color(0xFF9BB1FF)
-            )
-        }
-        Slider(
-            value = value,
-            onValueChange = onValueChange,
-            valueRange = valueRange,
-            modifier = Modifier.height(30.dp),
-            colors = SliderDefaults.colors(
-                thumbColor = Color(0xFF9BB1FF),
-                activeTrackColor = Color(0xFF6B85FF),
-                inactiveTrackColor = Color.White.copy(alpha = 0.22f)
-            )
-        )
-    }
-}
-
-@Composable
-private fun editorChipColors() = FilterChipDefaults.filterChipColors(
-    containerColor = Color.White.copy(alpha = 0.10f),
-    labelColor = Color.White,
-    iconColor = Color.White,
-    selectedContainerColor = Color(0xFF3949AB),
-    selectedLabelColor = Color.White,
-    selectedLeadingIconColor = Color.White
-)
-
-@Composable
-private fun editorChipBorder(selected: Boolean) = FilterChipDefaults.filterChipBorder(
-    enabled = true,
-    selected = selected,
-    borderColor = Color.White.copy(alpha = 0.22f),
-    selectedBorderColor = Color(0xFF9BB1FF)
-)
 
 private fun computeStaticMaxPan(
     frameW: Float,

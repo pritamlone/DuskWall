@@ -6,6 +6,7 @@ import com.duskwall.app.data.local.VideoMetadataInspector
 import com.duskwall.app.data.local.db.DuskWallDatabase
 import com.duskwall.app.data.preferences.DuskWallPreferencesRepository
 import com.duskwall.app.data.preferences.KeystoreCryptoManager
+import com.duskwall.app.data.remote.AppUpdateRepository
 import com.duskwall.app.data.repository.LocalWallpaperRepository
 import com.duskwall.app.data.repository.UnsplashRepository
 import com.duskwall.app.data.repository.WallpaperRepository
@@ -90,6 +91,10 @@ class AppContainer(private val context: Context) {
             bookmarkedDao = database.bookmarkedWallpaperDao(),
             okHttpClient = okHttpClient
         )
+    }
+
+    val appUpdateRepository: AppUpdateRepository by lazy {
+        AppUpdateRepository(okHttpClient = okHttpClient)
     }
 
     val localWallpaperRepository: LocalWallpaperRepository by lazy {

@@ -9,6 +9,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.provider.Settings
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -30,18 +31,24 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.duskwall.app.data.remote.AppUpdateRepository
 import com.duskwall.app.domain.model.AppSetupStatus
 import com.duskwall.app.domain.model.ThemeMode
+import com.duskwall.app.domain.model.UpdateSource
 import com.duskwall.app.service.DuskWallLiveService
 import com.duskwall.app.ui.bookmarks.SavedViewModel
 import com.duskwall.app.ui.dashboard.DashboardViewModel
 import com.duskwall.app.ui.live.LiveViewModel
 import com.duskwall.app.ui.navigation.DuskWallNavHost
 import com.duskwall.app.ui.onboarding.OnboardingScreen
+import com.duskwall.app.ui.settings.SettingsViewModel
 import com.duskwall.app.ui.theme.DuskWallTheme
 import com.duskwall.app.ui.unsplash.UnsplashViewModel
 import com.duskwall.app.util.AppSetupHelper
+import com.duskwall.app.util.AppUpdateActionHelper
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
 
@@ -94,6 +101,15 @@ class MainActivity : ComponentActivity() {
         )
     }
 
+    private val settingsViewModel: SettingsViewModel by viewModels {
+        val container = (application as DuskWallApplication).container
+        SettingsViewModel.Factory(
+            preferencesRepository = container.preferencesRepository,
+            appUpdateRepository = container.appUpdateRepository,
+            themeDetectionManager = container.themeDetectionManager
+        )
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -106,14 +122,27 @@ class MainActivity : ComponentActivity() {
             val liveState by liveViewModel.uiState.collectAsStateWithLifecycle()
             val unsplashState by unsplashViewModel.uiState.collectAsStateWithLifecycle()
             val savedState by savedViewModel.uiState.collectAsStateWithLifecycle()
+            val settingsState by settingsViewModel.uiState.collectAsStateWithLifecycle()
             // Pending picker modes stored in ViewModel SavedStateHandle (survives Activity relaunches)
             var showOnboardingManually by remember { mutableStateOf(false) }
             val coroutineScope = rememberCoroutineScope()
 
+            DisposableEffect(settingsViewModel) {
+                settingsViewModel.onAutoUpdateActionRequested = { source, url, assetName ->
+                    dispatchUpdateInstallAction(source, url, assetName)
+                }
+                onDispose {
+                    settingsViewModel.onAutoUpdateActionRequested = null
+                }
+            }
+
             var setupStatus by remember {
                 mutableStateOf(
-                    AppSetupHelper.inspectStatus(
-                        context = this@MainActivity,
+                    AppSetupStatus(
+                        notificationsEnabled = false,
+                        unrestrictedBatteryEnabled = false,
+                        autoRevokeExempt = false,
+                        autoRevokeSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R,
                         lockScreenCarouselReviewed = false
                     )
                 )
@@ -129,22 +158,39 @@ class MainActivity : ComponentActivity() {
                     AppSetupHelper.openNotificationSettings(this@MainActivity)
                 }
                 notifPromptTried = true
-                setupStatus = AppSetupHelper.inspectStatus(
-                    context = this@MainActivity,
-                    lockScreenCarouselReviewed = prefsSnapshot?.lockScreenCarouselReviewed ?: false
-                )
+                coroutineScope.launch {
+                    val reviewed = prefsSnapshot?.lockScreenCarouselReviewed ?: false
+                    val inspected = withContext(Dispatchers.IO) {
+                        AppSetupHelper.inspectStatus(
+                            context = this@MainActivity,
+                            lockScreenCarouselReviewed = reviewed
+                        )
+                    }
+                    setupStatus = inspected
+                }
             }
 
             val lifecycleOwner = LocalLifecycleOwner.current
             DisposableEffect(lifecycleOwner, prefsSnapshot?.lockScreenCarouselReviewed) {
                 val reviewed = prefsSnapshot?.lockScreenCarouselReviewed ?: false
-                setupStatus = AppSetupHelper.inspectStatus(this@MainActivity, reviewed)
+                coroutineScope.launch {
+                    val inspected = withContext(Dispatchers.IO) {
+                        AppSetupHelper.inspectStatus(this@MainActivity, reviewed)
+                    }
+                    setupStatus = inspected
+                }
                 val observer = LifecycleEventObserver { _, event ->
                     if (event == Lifecycle.Event.ON_RESUME) {
-                        setupStatus = AppSetupHelper.inspectStatus(
-                            context = this@MainActivity,
-                            lockScreenCarouselReviewed = prefsSnapshot?.lockScreenCarouselReviewed ?: false
-                        )
+                        coroutineScope.launch {
+                            val latestReviewed = prefsSnapshot?.lockScreenCarouselReviewed ?: false
+                            val inspected = withContext(Dispatchers.IO) {
+                                AppSetupHelper.inspectStatus(
+                                    context = this@MainActivity,
+                                    lockScreenCarouselReviewed = latestReviewed
+                                )
+                            }
+                            setupStatus = inspected
+                        }
                     }
                 }
                 lifecycleOwner.lifecycle.addObserver(observer)
@@ -287,6 +333,7 @@ class MainActivity : ComponentActivity() {
                     liveState = liveState,
                     unsplashState = unsplashState,
                     savedState = savedState,
+                    settingsState = settingsState,
                     onPickImage = { mode ->
                         dashboardViewModel.setPendingPickerMode(mode)
                         photoPickerLauncher.launch(
@@ -318,16 +365,10 @@ class MainActivity : ComponentActivity() {
                         dashboardViewModel.onTogglePreviewDialog(false)
                     },
                     onPreviewModeSelected = dashboardViewModel::onPreviewModeSelected,
-                    onOpenSettings = {
-                        dashboardViewModel.onToggleSettingsSheet(true)
-                    },
-                    onDismissSettings = {
-                        dashboardViewModel.onToggleSettingsSheet(false)
-                    },
-                    onToggleAutoSync = dashboardViewModel::onAutoSyncToggled,
-                    onLoadCustomKey = dashboardViewModel::loadDecryptedCustomUnsplashKey,
+                    onToggleAutoSync = settingsViewModel::onAutoSyncToggled,
+                    onLoadCustomKey = settingsViewModel::loadDecryptedCustomUnsplashKey,
                     onSaveCustomKey = { key ->
-                        dashboardViewModel.onSaveCustomUnsplashKey(key)
+                        settingsViewModel.onSaveCustomUnsplashKey(key)
                         unsplashViewModel.refreshIfIdle()
                     },
                     setupStatus = setupStatus,
@@ -367,20 +408,14 @@ class MainActivity : ComponentActivity() {
                         liveViewModel.onTogglePreviewDialog(false)
                     },
                     onLivePreviewModeSelected = liveViewModel::onPreviewModeSelected,
-                    onOpenLiveAudioSettings = {
-                        liveViewModel.onToggleAudioSettingsSheet(true)
-                    },
-                    onDismissLiveAudioSettings = {
-                        liveViewModel.onToggleAudioSettingsSheet(false)
-                    },
-                    onLiveAudioEnabledToggled = liveViewModel::onLiveAudioEnabledToggled,
-                    onLiveAudioVolumeChanged = liveViewModel::onLiveAudioVolumeChanged,
-                    onLiveAudioVolumeCommitted = liveViewModel::onLiveAudioVolumeCommitted,
-                    onLiveAudioMuteWhenMediaPlayingToggled = liveViewModel::onLiveAudioMuteWhenMediaPlayingToggled,
-                    onLiveAudioMuteOnBluetoothToggled = liveViewModel::onLiveAudioMuteOnBluetoothToggled,
-                    onLiveAudioMuteOnWiredHeadsetToggled = liveViewModel::onLiveAudioMuteOnWiredHeadsetToggled,
-                    onLiveAudioMuteOnPhoneSpeakerToggled = liveViewModel::onLiveAudioMuteOnPhoneSpeakerToggled,
-                    onLiveAudioMuteInSilentOrVibrateToggled = liveViewModel::onLiveAudioMuteInSilentOrVibrateToggled,
+                    onLiveAudioEnabledToggled = settingsViewModel::onLiveAudioEnabledToggled,
+                    onLiveAudioVolumeChanged = settingsViewModel::onLiveAudioVolumeChanged,
+                    onLiveAudioVolumeCommitted = settingsViewModel::onLiveAudioVolumeCommitted,
+                    onLiveAudioMuteWhenMediaPlayingToggled = settingsViewModel::onLiveAudioMuteWhenMediaPlayingToggled,
+                    onLiveAudioMuteOnBluetoothToggled = settingsViewModel::onLiveAudioMuteOnBluetoothToggled,
+                    onLiveAudioMuteOnWiredHeadsetToggled = settingsViewModel::onLiveAudioMuteOnWiredHeadsetToggled,
+                    onLiveAudioMuteOnPhoneSpeakerToggled = settingsViewModel::onLiveAudioMuteOnPhoneSpeakerToggled,
+                    onLiveAudioMuteInSilentOrVibrateToggled = settingsViewModel::onLiveAudioMuteInSilentOrVibrateToggled,
                     onVideoScalingSelected = liveViewModel::onScalingModeSelected,
                     onVideoSpeedSelected = liveViewModel::onPlaybackSpeedSelected,
                     onVideoDimmingChanged = liveViewModel::onDimmingSliderChanged,
@@ -408,7 +443,15 @@ class MainActivity : ComponentActivity() {
                     onRemoveSavedUnsplash = savedViewModel::removeUnsplashBookmark,
                     onApplySavedUnsplash = savedViewModel::applyUnsplashWallpaper,
                     onSelectSavedUnsplashDetail = savedViewModel::selectUnsplashDetail,
-                    onSavedStatusShown = savedViewModel::clearStatusMessage
+                    onSavedStatusShown = savedViewModel::clearStatusMessage,
+                    onToggleAutoCheckUpdates = settingsViewModel::onAutoCheckUpdatesToggled,
+                    onToggleAutoUpdate = settingsViewModel::onAutoUpdateToggled,
+                    onToggleUpdateSource = settingsViewModel::onToggleUpdateSource,
+                    onCheckUpdatesNow = { settingsViewModel.checkForUpdates(manual = true) },
+                    onDismissChangelogSheet = { settingsViewModel.setChangelogSheetVisible(false) },
+                    onOpenChangelogSheet = { settingsViewModel.setChangelogSheetVisible(true) },
+                    onTriggerUpdateInstall = ::dispatchUpdateInstallAction,
+                    onSettingsStatusShown = settingsViewModel::clearStatusMessage
                         )
                     }
                 }
@@ -445,7 +488,39 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun dispatchUpdateInstallAction(
+        source: UpdateSource,
+        url: String,
+        assetName: String?
+    ) {
+        when (source) {
+            UpdateSource.GITHUB -> {
+                val feedback = AppUpdateActionHelper.downloadGitHubApk(
+                    context = this,
+                    downloadUrl = url,
+                    assetName = assetName,
+                    fallbackReleaseUrl = AppUpdateRepository.GITHUB_RELEASES_WEB_URL
+                )
+                Toast.makeText(this, feedback, Toast.LENGTH_LONG).show()
+            }
+            UpdateSource.PHONEPE_APPSTORE -> {
+                val opened = AppUpdateActionHelper.openPhonePeAppstoreListing(this, url)
+                if (!opened) {
+                    Toast.makeText(this, "Unable to open PhonePe Appstore link.", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
     private fun launchInstantLiveWallpaperPicker() {
+        if (!AppSetupHelper.hasLiveWallpaperSupport(this)) {
+            Toast.makeText(
+                this,
+                "Live wallpapers are not supported on this device.",
+                Toast.LENGTH_SHORT
+            ).show()
+            return
+        }
         val intent = Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER).apply {
             putExtra(
                 WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT,

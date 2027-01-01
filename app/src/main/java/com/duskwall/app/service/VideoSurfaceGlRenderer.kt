@@ -15,8 +15,12 @@ import android.os.Handler
 import android.os.HandlerThread
 import android.util.Log
 import android.view.Surface
+import com.duskwall.app.domain.model.StaticCropPreset
+import com.duskwall.app.domain.model.StaticImageEdit
+import com.duskwall.app.domain.model.VideoBlurStyle
 import com.duskwall.app.domain.model.VideoScalingMode
 import com.duskwall.app.domain.model.VideoSlotConfig
+import com.duskwall.app.wallpaper.WallpaperEngine
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.FloatBuffer
@@ -48,7 +52,7 @@ class VideoSurfaceGlRenderer {
     private var eglSurface: EGLSurface = EGL14.EGL_NO_SURFACE
     private var attachedOutputSurface: Surface? = null
 
-    // OES video shader handles
+    // OES video shader handles (zero-blur fast path + tone/dim/fade)
     private var videoProgramId: Int = 0
     private var videoTextureId: Int = 0
     private var videoPositionHandle: Int = -1
@@ -57,6 +61,44 @@ class VideoSurfaceGlRenderer {
     private var videoTexMatrixHandle: Int = -1
     private var videoDimAlphaHandle: Int = -1
     private var videoFadeAlphaHandle: Int = -1
+    private var videoBrightnessHandle: Int = -1
+    private var videoContrastHandle: Int = -1
+    private var videoSaturationHandle: Int = -1
+
+    // Downsampled OES -> FBO pass handles (1 tap per downsampled texel)
+    private var downsampleProgramId: Int = 0
+    private var downsamplePositionHandle: Int = -1
+    private var downsampleTexCoordHandle: Int = -1
+    private var downsampleMvpMatrixHandle: Int = -1
+    private var downsampleTexMatrixHandle: Int = -1
+
+    // Separable horizontal blur pass (sampler2D -> sampler2D)
+    private var blurPassProgramId: Int = 0
+    private var blurPassPositionHandle: Int = -1
+    private var blurPassTexCoordHandle: Int = -1
+    private var blurPassOffsetHandle: Int = -1
+
+    // Vertical blur + tone/dim/fade composite pass (sampler2D -> screen)
+    private var blurCompositeProgramId: Int = 0
+    private var blurCompositePositionHandle: Int = -1
+    private var blurCompositeTexCoordHandle: Int = -1
+    private var blurCompositeOffsetHandle: Int = -1
+    private var blurCompositeDimAlphaHandle: Int = -1
+    private var blurCompositeFadeAlphaHandle: Int = -1
+    private var blurCompositeBrightnessHandle: Int = -1
+    private var blurCompositeContrastHandle: Int = -1
+    private var blurCompositeSaturationHandle: Int = -1
+    private var blurCompositeLiquidGlassHandle: Int = -1
+    private var blurCompositeBlurStrengthHandle: Int = -1
+
+    // Offscreen ping-pong FBOs for scalable cross-device blur
+    private var blurFboA: Int = 0
+    private var blurTexA: Int = 0
+    private var blurFboB: Int = 0
+    private var blurTexB: Int = 0
+    private var blurFboWidth: Int = 0
+    private var blurFboHeight: Int = 0
+    private var blurFboFailed: Boolean = false
 
     // 2D static bitmap shader handles
     private var bitmapProgramId: Int = 0
@@ -138,6 +180,27 @@ class VideoSurfaceGlRenderer {
 
     @Volatile
     private var isMirrored: Boolean = false
+
+    @Volatile
+    private var flipVertical: Boolean = false
+
+    @Volatile
+    private var cropPreset: StaticCropPreset = StaticCropPreset.FILL_CROP
+
+    @Volatile
+    private var brightness: Float = 0f
+
+    @Volatile
+    private var contrast: Float = 1f
+
+    @Volatile
+    private var saturation: Float = 1f
+
+    @Volatile
+    private var blurRadius: Float = 0f
+
+    @Volatile
+    private var blurStyle: VideoBlurStyle = VideoBlurStyle.NORMAL
 
     @Volatile
     private var hasVideoFrame: Boolean = false
@@ -264,20 +327,35 @@ class VideoSurfaceGlRenderer {
         scalingMode: VideoScalingMode,
         dimAlpha: Float,
         fadeAlpha: Float,
+        cropPreset: StaticCropPreset = StaticCropPreset.FILL_CROP,
         cropScale: Float = 1f,
         cropOffsetX: Float = 0f,
         cropOffsetY: Float = 0f,
         rotationDegrees: Int = 0,
-        isMirrored: Boolean = false
+        isMirrored: Boolean = false,
+        flipVertical: Boolean = false,
+        brightness: Float = 0f,
+        contrast: Float = 1f,
+        saturation: Float = 1f,
+        blurRadius: Float = 0f,
+        blurStyle: VideoBlurStyle = VideoBlurStyle.NORMAL
     ) {
+        val minScale = if (cropPreset == StaticCropPreset.FREE) StaticImageEdit.MIN_FREE_SCALE else 1f
         this.scalingMode = scalingMode
         this.dimAlpha = dimAlpha.coerceIn(0f, 0.60f)
         this.fadeAlpha = fadeAlpha.coerceIn(0f, 1f)
-        this.cropScale = cropScale.coerceIn(1f, VideoSlotConfig.MAX_CROP_SCALE)
-        this.cropOffsetX = cropOffsetX.coerceIn(-VideoSlotConfig.MAX_CROP_OFFSET, VideoSlotConfig.MAX_CROP_OFFSET)
-        this.cropOffsetY = cropOffsetY.coerceIn(-VideoSlotConfig.MAX_CROP_OFFSET, VideoSlotConfig.MAX_CROP_OFFSET)
+        this.cropPreset = cropPreset
+        this.cropScale = cropScale.coerceIn(minScale, StaticImageEdit.MAX_CROP_SCALE)
+        this.cropOffsetX = cropOffsetX.coerceIn(-StaticImageEdit.MAX_CROP_OFFSET, StaticImageEdit.MAX_CROP_OFFSET)
+        this.cropOffsetY = cropOffsetY.coerceIn(-StaticImageEdit.MAX_CROP_OFFSET, StaticImageEdit.MAX_CROP_OFFSET)
         this.rotationDegrees = VideoSlotConfig.normalizeRotationDegrees(rotationDegrees)
         this.isMirrored = isMirrored
+        this.flipVertical = flipVertical
+        this.brightness = brightness.coerceIn(StaticImageEdit.MIN_BRIGHTNESS, StaticImageEdit.MAX_BRIGHTNESS)
+        this.contrast = contrast.coerceIn(StaticImageEdit.MIN_CONTRAST, StaticImageEdit.MAX_CONTRAST)
+        this.saturation = saturation.coerceIn(StaticImageEdit.MIN_SATURATION, StaticImageEdit.MAX_SATURATION)
+        this.blurRadius = blurRadius.coerceIn(0f, StaticImageEdit.MAX_BLUR_RADIUS)
+        this.blurStyle = blurStyle
         glHandler?.post {
             if (renderMode == RenderMode.VIDEO && hasVideoFrame) {
                 drawVideoFrame()
@@ -320,9 +398,11 @@ class VideoSurfaceGlRenderer {
                 loggedFirstVideoFrame = false
                 ensureCurrentContextForCleanup()
                 destroyInputTexture()
+                destroyBlurFbos()
                 destroyStaticTextures()
                 destroyWindowSurface()
                 attachedOutputSurface = null
+                blurFboFailed = false
             } finally {
                 latch.countDown()
             }
@@ -340,11 +420,24 @@ class VideoSurfaceGlRenderer {
                     loggedFirstVideoFrame = false
                     ensureCurrentContextForCleanup()
                     destroyInputTexture()
+                    destroyBlurFbos()
                     destroyStaticTextures()
                     val hasContext = EGL14.eglGetCurrentContext() != EGL14.EGL_NO_CONTEXT
                     if (videoProgramId != 0) {
                         if (hasContext) GLES20.glDeleteProgram(videoProgramId)
                         videoProgramId = 0
+                    }
+                    if (downsampleProgramId != 0) {
+                        if (hasContext) GLES20.glDeleteProgram(downsampleProgramId)
+                        downsampleProgramId = 0
+                    }
+                    if (blurPassProgramId != 0) {
+                        if (hasContext) GLES20.glDeleteProgram(blurPassProgramId)
+                        blurPassProgramId = 0
+                    }
+                    if (blurCompositeProgramId != 0) {
+                        if (hasContext) GLES20.glDeleteProgram(blurCompositeProgramId)
+                        blurCompositeProgramId = 0
                     }
                     if (bitmapProgramId != 0) {
                         if (hasContext) GLES20.glDeleteProgram(bitmapProgramId)
@@ -463,6 +556,65 @@ class VideoSurfaceGlRenderer {
             videoTexMatrixHandle = GLES20.glGetUniformLocation(videoProgramId, "uTexMatrix")
             videoDimAlphaHandle = GLES20.glGetUniformLocation(videoProgramId, "uDimAlpha")
             videoFadeAlphaHandle = GLES20.glGetUniformLocation(videoProgramId, "uFadeAlpha")
+            videoBrightnessHandle = GLES20.glGetUniformLocation(videoProgramId, "uBrightness")
+            videoContrastHandle = GLES20.glGetUniformLocation(videoProgramId, "uContrast")
+            videoSaturationHandle = GLES20.glGetUniformLocation(videoProgramId, "uSaturation")
+        }
+
+        if (downsampleProgramId == 0) {
+            val vertexShader = compileShader(GLES20.GL_VERTEX_SHADER, VIDEO_VERTEX_SHADER)
+            val fragmentShader = compileShader(GLES20.GL_FRAGMENT_SHADER, DOWNSAMPLE_FRAGMENT_SHADER)
+            downsampleProgramId = GLES20.glCreateProgram().also { prog ->
+                GLES20.glAttachShader(prog, vertexShader)
+                GLES20.glAttachShader(prog, fragmentShader)
+                GLES20.glLinkProgram(prog)
+            }
+            GLES20.glDeleteShader(vertexShader)
+            GLES20.glDeleteShader(fragmentShader)
+
+            downsamplePositionHandle = GLES20.glGetAttribLocation(downsampleProgramId, "aPosition")
+            downsampleTexCoordHandle = GLES20.glGetAttribLocation(downsampleProgramId, "aTexCoord")
+            downsampleMvpMatrixHandle = GLES20.glGetUniformLocation(downsampleProgramId, "uMvpMatrix")
+            downsampleTexMatrixHandle = GLES20.glGetUniformLocation(downsampleProgramId, "uTexMatrix")
+        }
+
+        if (blurPassProgramId == 0) {
+            val vertexShader = compileShader(GLES20.GL_VERTEX_SHADER, FULLSCREEN_VERTEX_SHADER)
+            val fragmentShader = compileShader(GLES20.GL_FRAGMENT_SHADER, BLUR_PASS_FRAGMENT_SHADER)
+            blurPassProgramId = GLES20.glCreateProgram().also { prog ->
+                GLES20.glAttachShader(prog, vertexShader)
+                GLES20.glAttachShader(prog, fragmentShader)
+                GLES20.glLinkProgram(prog)
+            }
+            GLES20.glDeleteShader(vertexShader)
+            GLES20.glDeleteShader(fragmentShader)
+
+            blurPassPositionHandle = GLES20.glGetAttribLocation(blurPassProgramId, "aPosition")
+            blurPassTexCoordHandle = GLES20.glGetAttribLocation(blurPassProgramId, "aTexCoord")
+            blurPassOffsetHandle = GLES20.glGetUniformLocation(blurPassProgramId, "uBlurOffset")
+        }
+
+        if (blurCompositeProgramId == 0) {
+            val vertexShader = compileShader(GLES20.GL_VERTEX_SHADER, FULLSCREEN_VERTEX_SHADER)
+            val fragmentShader = compileShader(GLES20.GL_FRAGMENT_SHADER, BLUR_COMPOSITE_FRAGMENT_SHADER)
+            blurCompositeProgramId = GLES20.glCreateProgram().also { prog ->
+                GLES20.glAttachShader(prog, vertexShader)
+                GLES20.glAttachShader(prog, fragmentShader)
+                GLES20.glLinkProgram(prog)
+            }
+            GLES20.glDeleteShader(vertexShader)
+            GLES20.glDeleteShader(fragmentShader)
+
+            blurCompositePositionHandle = GLES20.glGetAttribLocation(blurCompositeProgramId, "aPosition")
+            blurCompositeTexCoordHandle = GLES20.glGetAttribLocation(blurCompositeProgramId, "aTexCoord")
+            blurCompositeOffsetHandle = GLES20.glGetUniformLocation(blurCompositeProgramId, "uBlurOffset")
+            blurCompositeDimAlphaHandle = GLES20.glGetUniformLocation(blurCompositeProgramId, "uDimAlpha")
+            blurCompositeFadeAlphaHandle = GLES20.glGetUniformLocation(blurCompositeProgramId, "uFadeAlpha")
+            blurCompositeBrightnessHandle = GLES20.glGetUniformLocation(blurCompositeProgramId, "uBrightness")
+            blurCompositeContrastHandle = GLES20.glGetUniformLocation(blurCompositeProgramId, "uContrast")
+            blurCompositeSaturationHandle = GLES20.glGetUniformLocation(blurCompositeProgramId, "uSaturation")
+            blurCompositeLiquidGlassHandle = GLES20.glGetUniformLocation(blurCompositeProgramId, "uLiquidGlass")
+            blurCompositeBlurStrengthHandle = GLES20.glGetUniformLocation(blurCompositeProgramId, "uBlurStrength")
         }
 
         if (bitmapProgramId == 0) {
@@ -565,11 +717,27 @@ class VideoSurfaceGlRenderer {
         if (!EGL14.eglMakeCurrent(eglDisplay, eglSurface, eglSurface, eglContext)) return
 
         GLES20.glDisable(GLES20.GL_BLEND)
+        updateMvpMatrix(videoWidth, videoHeight, scalingMode, applyCrop = true)
+
+        val wantsBlur = blurRadius > 0.25f && !blurFboFailed
+        val renderedBlurred = if (wantsBlur) drawVideoFrameBlurred() else false
+        if (!renderedBlurred) {
+            drawVideoFrameDirect()
+        }
+
+        EGL14.eglSwapBuffers(eglDisplay, eglSurface)
+
+        if (!loggedFirstVideoFrame) {
+            loggedFirstVideoFrame = true
+            Log.i(TAG, "First video GL frame rendered (${videoWidth}x${videoHeight} -> ${surfaceWidth}x${surfaceHeight})")
+        }
+    }
+
+    private fun drawVideoFrameDirect() {
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0)
         GLES20.glViewport(0, 0, surfaceWidth, surfaceHeight)
         GLES20.glClearColor(0f, 0f, 0f, 1f)
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
-
-        updateMvpMatrix(videoWidth, videoHeight, scalingMode, applyCrop = true)
 
         GLES20.glUseProgram(videoProgramId)
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
@@ -587,17 +755,209 @@ class VideoSurfaceGlRenderer {
         GLES20.glUniformMatrix4fv(videoTexMatrixHandle, 1, false, texMatrix, 0)
         GLES20.glUniform1f(videoDimAlphaHandle, dimAlpha)
         GLES20.glUniform1f(videoFadeAlphaHandle, fadeAlpha)
+        GLES20.glUniform1f(videoBrightnessHandle, brightness)
+        GLES20.glUniform1f(videoContrastHandle, contrast)
+        GLES20.glUniform1f(videoSaturationHandle, saturation)
 
         GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
 
         GLES20.glDisableVertexAttribArray(videoPositionHandle)
         GLES20.glDisableVertexAttribArray(videoTexCoordHandle)
-        EGL14.eglSwapBuffers(eglDisplay, eglSurface)
+    }
 
-        if (!loggedFirstVideoFrame) {
-            loggedFirstVideoFrame = true
-            Log.i(TAG, "First video GL frame rendered (${videoWidth}x${videoHeight} -> ${surfaceWidth}x${surfaceHeight})")
+    /**
+     * Scalable 3-pass downsampled separable Gaussian blur:
+     * 1) Downsample OES video frame once into small GL_TEXTURE_2D FBO (max 360px long edge).
+     * 2) Horizontal 5-tap bilinear Gaussian blur (FBO A -> FBO B).
+     * 3) Vertical 5-tap bilinear Gaussian blur + tone/dim/fade directly to screen (FBO B -> screen).
+     * Cuts OES YUV->RGB conversions by ~140x compared to full-res 9-tap OES sampling.
+     */
+    private fun drawVideoFrameBlurred(): Boolean {
+        if (downsampleProgramId == 0 || blurPassProgramId == 0 || blurCompositeProgramId == 0) {
+            return false
         }
+        val (fboW, fboH) = computeBlurBufferSize(surfaceWidth, surfaceHeight)
+        if (!ensureBlurFbos(fboW, fboH)) {
+            return false
+        }
+
+        val normBlur = (blurRadius / StaticImageEdit.MAX_BLUR_RADIUS).coerceIn(0f, 1f)
+        val radiusScale = 0.6f + normBlur * 1.9f
+        val stepX = radiusScale / fboW.toFloat()
+        val stepY = radiusScale / fboH.toFloat()
+
+        // Pass 1: Downsample OES -> blurFboA (single tap per downsampled texel, applies crop/rotate/mirror)
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, blurFboA)
+        GLES20.glViewport(0, 0, fboW, fboH)
+        GLES20.glClearColor(0f, 0f, 0f, 1f)
+        GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
+
+        GLES20.glUseProgram(downsampleProgramId)
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
+        GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, videoTextureId)
+
+        vertexBuffer.position(0)
+        GLES20.glEnableVertexAttribArray(downsamplePositionHandle)
+        GLES20.glVertexAttribPointer(downsamplePositionHandle, 2, GLES20.GL_FLOAT, false, 0, vertexBuffer)
+
+        texCoordBuffer.position(0)
+        GLES20.glEnableVertexAttribArray(downsampleTexCoordHandle)
+        GLES20.glVertexAttribPointer(downsampleTexCoordHandle, 2, GLES20.GL_FLOAT, false, 0, texCoordBuffer)
+
+        GLES20.glUniformMatrix4fv(downsampleMvpMatrixHandle, 1, false, mvpMatrix, 0)
+        GLES20.glUniformMatrix4fv(downsampleTexMatrixHandle, 1, false, texMatrix, 0)
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+
+        GLES20.glDisableVertexAttribArray(downsamplePositionHandle)
+        GLES20.glDisableVertexAttribArray(downsampleTexCoordHandle)
+
+        // Pass 2: Horizontal 5-tap separable Gaussian (blurTexA -> blurFboB)
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, blurFboB)
+        GLES20.glViewport(0, 0, fboW, fboH)
+
+        GLES20.glUseProgram(blurPassProgramId)
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, blurTexA)
+
+        vertexBuffer.position(0)
+        GLES20.glEnableVertexAttribArray(blurPassPositionHandle)
+        GLES20.glVertexAttribPointer(blurPassPositionHandle, 2, GLES20.GL_FLOAT, false, 0, vertexBuffer)
+
+        texCoordBuffer.position(0)
+        GLES20.glEnableVertexAttribArray(blurPassTexCoordHandle)
+        GLES20.glVertexAttribPointer(blurPassTexCoordHandle, 2, GLES20.GL_FLOAT, false, 0, texCoordBuffer)
+
+        GLES20.glUniform2f(blurPassOffsetHandle, stepX, 0f)
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+
+        GLES20.glDisableVertexAttribArray(blurPassPositionHandle)
+        GLES20.glDisableVertexAttribArray(blurPassTexCoordHandle)
+
+        // Pass 3: Vertical 5-tap separable Gaussian + tone/dim/fade (blurTexB -> screen)
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0)
+        GLES20.glViewport(0, 0, surfaceWidth, surfaceHeight)
+
+        GLES20.glUseProgram(blurCompositeProgramId)
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, blurTexB)
+
+        vertexBuffer.position(0)
+        GLES20.glEnableVertexAttribArray(blurCompositePositionHandle)
+        GLES20.glVertexAttribPointer(blurCompositePositionHandle, 2, GLES20.GL_FLOAT, false, 0, vertexBuffer)
+
+        texCoordBuffer.position(0)
+        GLES20.glEnableVertexAttribArray(blurCompositeTexCoordHandle)
+        GLES20.glVertexAttribPointer(blurCompositeTexCoordHandle, 2, GLES20.GL_FLOAT, false, 0, texCoordBuffer)
+
+        GLES20.glUniform2f(blurCompositeOffsetHandle, 0f, stepY)
+        GLES20.glUniform1f(blurCompositeDimAlphaHandle, dimAlpha)
+        GLES20.glUniform1f(blurCompositeFadeAlphaHandle, fadeAlpha)
+        GLES20.glUniform1f(blurCompositeBrightnessHandle, brightness)
+        GLES20.glUniform1f(blurCompositeContrastHandle, contrast)
+        GLES20.glUniform1f(blurCompositeSaturationHandle, saturation)
+        GLES20.glUniform1f(
+            blurCompositeLiquidGlassHandle,
+            if (blurStyle == VideoBlurStyle.LIQUID_GLASS) 1f else 0f
+        )
+        GLES20.glUniform1f(blurCompositeBlurStrengthHandle, normBlur)
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+
+        GLES20.glDisableVertexAttribArray(blurCompositePositionHandle)
+        GLES20.glDisableVertexAttribArray(blurCompositeTexCoordHandle)
+        return true
+    }
+
+    private fun computeBlurBufferSize(width: Int, height: Int): Pair<Int, Int> {
+        val safeW = width.coerceAtLeast(1)
+        val safeH = height.coerceAtLeast(1)
+        val quarterW = (safeW / 4).coerceAtLeast(64)
+        val quarterH = (safeH / 4).coerceAtLeast(64)
+        val longest = maxOf(quarterW, quarterH)
+        return if (longest > MAX_BLUR_BUFFER_EDGE_PX) {
+            val scale = MAX_BLUR_BUFFER_EDGE_PX.toFloat() / longest.toFloat()
+            val w = (quarterW * scale).toInt().coerceAtLeast(64)
+            val h = (quarterH * scale).toInt().coerceAtLeast(64)
+            w to h
+        } else {
+            quarterW to quarterH
+        }
+    }
+
+    private fun ensureBlurFbos(width: Int, height: Int): Boolean {
+        if (blurFboA != 0 && blurFboB != 0 && blurFboWidth == width && blurFboHeight == height) {
+            return true
+        }
+        destroyBlurFbos()
+
+        val fboIds = IntArray(2)
+        val texIds = IntArray(2)
+        GLES20.glGenFramebuffers(2, fboIds, 0)
+        GLES20.glGenTextures(2, texIds, 0)
+
+        for (i in 0..1) {
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, texIds[i])
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR)
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR)
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE)
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE)
+            GLES20.glTexImage2D(
+                GLES20.GL_TEXTURE_2D,
+                0,
+                GLES20.GL_RGBA,
+                width,
+                height,
+                0,
+                GLES20.GL_RGBA,
+                GLES20.GL_UNSIGNED_BYTE,
+                null
+            )
+            GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, fboIds[i])
+            GLES20.glFramebufferTexture2D(
+                GLES20.GL_FRAMEBUFFER,
+                GLES20.GL_COLOR_ATTACHMENT0,
+                GLES20.GL_TEXTURE_2D,
+                texIds[i],
+                0
+            )
+            val status = GLES20.glCheckFramebufferStatus(GLES20.GL_FRAMEBUFFER)
+            if (status != GLES20.GL_FRAMEBUFFER_COMPLETE) {
+                Log.w(TAG, "Blur FBO[$i] incomplete (0x${status.toString(16)}), falling back to direct render")
+                GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0)
+                GLES20.glDeleteFramebuffers(2, fboIds, 0)
+                GLES20.glDeleteTextures(2, texIds, 0)
+                blurFboFailed = true
+                return false
+            }
+        }
+
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0)
+        blurFboA = fboIds[0]
+        blurTexA = texIds[0]
+        blurFboB = fboIds[1]
+        blurTexB = texIds[1]
+        blurFboWidth = width
+        blurFboHeight = height
+        return true
+    }
+
+    private fun destroyBlurFbos() {
+        val hasContext = EGL14.eglGetCurrentContext() != EGL14.EGL_NO_CONTEXT
+        if (blurFboA != 0 || blurFboB != 0) {
+            if (hasContext) {
+                GLES20.glDeleteFramebuffers(2, intArrayOf(blurFboA, blurFboB), 0)
+            }
+            blurFboA = 0
+            blurFboB = 0
+        }
+        if (blurTexA != 0 || blurTexB != 0) {
+            if (hasContext) {
+                GLES20.glDeleteTextures(2, intArrayOf(blurTexA, blurTexB), 0)
+            }
+            blurTexA = 0
+            blurTexB = 0
+        }
+        blurFboWidth = 0
+        blurFboHeight = 0
     }
 
     private fun drawStaticFrame() {
@@ -726,11 +1086,23 @@ class VideoSurfaceGlRenderer {
         }
 
         if (applyCrop) {
-            Matrix.translateM(mvpMatrix, 0, cropOffsetX, -cropOffsetY, 0f)
-            Matrix.scaleM(mvpMatrix, 0, (k * cropScale) / sW, (k * cropScale) / sH, 1f)
-            if (isMirrored) {
-                Matrix.scaleM(mvpMatrix, 0, -1f, 1f, 1f)
+            val (frameW, frameH) = WallpaperEngine.computeStaticFrameSize(cropPreset, sW, sH)
+            val baseScale = when {
+                cropPreset == StaticCropPreset.SCREEN_FIT ->
+                    minOf(frameW / effectiveW, frameH / effectiveH)
+                cropPreset == StaticCropPreset.RATIO_9_16 || cropPreset == StaticCropPreset.RATIO_16_9 ->
+                    maxOf(frameW / effectiveW, frameH / effectiveH)
+                else -> k
             }
+            Matrix.translateM(mvpMatrix, 0, cropOffsetX, -cropOffsetY, 0f)
+            Matrix.scaleM(mvpMatrix, 0, (baseScale * cropScale) / sW, (baseScale * cropScale) / sH, 1f)
+            Matrix.scaleM(
+                mvpMatrix,
+                0,
+                if (isMirrored) -1f else 1f,
+                if (flipVertical) -1f else 1f,
+                1f
+            )
             if (safeRot != 0) {
                 Matrix.rotateM(mvpMatrix, 0, -safeRot.toFloat(), 0f, 0f, 1f)
             }
@@ -784,6 +1156,7 @@ class VideoSurfaceGlRenderer {
 
     companion object {
         private const val TAG = "VideoSurfaceGlRenderer"
+        private const val MAX_BLUR_BUFFER_EDGE_PX = 360
 
         private val QUAD_VERTICES = floatArrayOf(
             -1f, -1f,
@@ -818,9 +1191,88 @@ class VideoSurfaceGlRenderer {
             uniform samplerExternalOES uTexture;
             uniform float uDimAlpha;
             uniform float uFadeAlpha;
+            uniform float uBrightness;
+            uniform float uContrast;
+            uniform float uSaturation;
             void main() {
-                vec4 color = texture2D(uTexture, vTexCoord);
-                vec3 dimmed = color.rgb * (1.0 - uDimAlpha);
+                vec3 rgb = texture2D(uTexture, vTexCoord).rgb;
+                rgb = (rgb - 0.5) * uContrast + 0.5 + uBrightness;
+                float luma = dot(rgb, vec3(0.2126, 0.7152, 0.0722));
+                rgb = clamp(mix(vec3(luma), rgb, uSaturation), 0.0, 1.0);
+                vec3 dimmed = rgb * (1.0 - uDimAlpha);
+                gl_FragColor = vec4(dimmed * uFadeAlpha, 1.0);
+            }
+        """
+
+        private const val DOWNSAMPLE_FRAGMENT_SHADER = """
+            #extension GL_OES_EGL_image_external : require
+            precision mediump float;
+            varying vec2 vTexCoord;
+            uniform samplerExternalOES uTexture;
+            void main() {
+                gl_FragColor = vec4(texture2D(uTexture, vTexCoord).rgb, 1.0);
+            }
+        """
+
+        private const val FULLSCREEN_VERTEX_SHADER = """
+            attribute vec4 aPosition;
+            attribute vec4 aTexCoord;
+            varying vec2 vTexCoord;
+            void main() {
+                gl_Position = aPosition;
+                vTexCoord = aTexCoord.xy;
+            }
+        """
+
+        private const val BLUR_PASS_FRAGMENT_SHADER = """
+            precision mediump float;
+            varying vec2 vTexCoord;
+            uniform sampler2D uTexture;
+            uniform vec2 uBlurOffset;
+            void main() {
+                vec3 sum = texture2D(uTexture, vTexCoord).rgb * 0.22702703;
+                vec2 o1 = uBlurOffset * 1.38461538;
+                vec2 o2 = uBlurOffset * 3.23076923;
+                sum += texture2D(uTexture, clamp(vTexCoord + o1, 0.0, 1.0)).rgb * 0.31621622;
+                sum += texture2D(uTexture, clamp(vTexCoord - o1, 0.0, 1.0)).rgb * 0.31621622;
+                sum += texture2D(uTexture, clamp(vTexCoord + o2, 0.0, 1.0)).rgb * 0.07027027;
+                sum += texture2D(uTexture, clamp(vTexCoord - o2, 0.0, 1.0)).rgb * 0.07027027;
+                gl_FragColor = vec4(sum, 1.0);
+            }
+        """
+
+        private const val BLUR_COMPOSITE_FRAGMENT_SHADER = """
+            precision mediump float;
+            varying vec2 vTexCoord;
+            uniform sampler2D uTexture;
+            uniform vec2 uBlurOffset;
+            uniform float uDimAlpha;
+            uniform float uFadeAlpha;
+            uniform float uBrightness;
+            uniform float uContrast;
+            uniform float uSaturation;
+            uniform float uLiquidGlass;
+            uniform float uBlurStrength;
+            void main() {
+                vec3 rgb = texture2D(uTexture, vTexCoord).rgb * 0.22702703;
+                vec2 o1 = uBlurOffset * 1.38461538;
+                vec2 o2 = uBlurOffset * 3.23076923;
+                rgb += texture2D(uTexture, clamp(vTexCoord + o1, 0.0, 1.0)).rgb * 0.31621622;
+                rgb += texture2D(uTexture, clamp(vTexCoord - o1, 0.0, 1.0)).rgb * 0.31621622;
+                rgb += texture2D(uTexture, clamp(vTexCoord + o2, 0.0, 1.0)).rgb * 0.07027027;
+                rgb += texture2D(uTexture, clamp(vTexCoord - o2, 0.0, 1.0)).rgb * 0.07027027;
+                rgb = (rgb - 0.5) * uContrast + 0.5 + uBrightness;
+                float luma = dot(rgb, vec3(0.2126, 0.7152, 0.0722));
+                float sat = uSaturation * (1.0 + 0.14 * uLiquidGlass * uBlurStrength);
+                rgb = clamp(mix(vec3(luma), rgb, sat), 0.0, 1.0);
+                if (uLiquidGlass > 0.5) {
+                    vec3 frostTint = vec3(0.88, 0.93, 1.0);
+                    float diag = clamp(1.0 - abs((vTexCoord.x + vTexCoord.y) - 0.92) * 1.9, 0.0, 1.0);
+                    float topSheen = smoothstep(0.35, 1.0, vTexCoord.y) * 0.11;
+                    float frostMix = (0.10 + 0.12 * uBlurStrength);
+                    rgb = clamp(mix(rgb, frostTint, frostMix) + vec3(diag * 0.12 * uBlurStrength + topSheen * uBlurStrength), 0.0, 1.0);
+                }
+                vec3 dimmed = rgb * (1.0 - uDimAlpha);
                 gl_FragColor = vec4(dimmed * uFadeAlpha, 1.0);
             }
         """

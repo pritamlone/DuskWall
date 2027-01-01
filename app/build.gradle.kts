@@ -1,3 +1,6 @@
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
@@ -46,6 +49,9 @@ val unsplashProxyBaseUrl: String = sanitizeGradleString(
         ?: System.getenv("DUSKWALL_UNSPLASH_PROXY_BASE_URL")
 )
 
+val releaseDateFormatted: String = LocalDate.now()
+    .format(DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.US))
+
 android {
     namespace = "com.duskwall.app"
     compileSdk = 35
@@ -54,10 +60,26 @@ android {
         applicationId = "com.duskwall.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "2.0.0"
+        versionCode = 3
+        versionName = "3.0.0"
 
+        buildConfigField("String", "APP_RELEASE_DATE", "\"${sanitizeGradleString(releaseDateFormatted)}\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("github") {
+            dimension = "distribution"
+            applicationIdSuffix = ".github"
+            buildConfigField("String", "DISTRIBUTION_CHANNEL", "\"github\"")
+            buildConfigField("boolean", "ALLOW_GITHUB_SELF_UPDATE", "true")
+        }
+        create("phonepe") {
+            dimension = "distribution"
+            buildConfigField("String", "DISTRIBUTION_CHANNEL", "\"phonepe\"")
+            buildConfigField("boolean", "ALLOW_GITHUB_SELF_UPDATE", "false")
+        }
     }
 
     val releaseStorePath = keystoreProperties.getProperty("storeFile")
@@ -93,6 +115,7 @@ android {
 
     buildTypes {
         debug {
+            applicationIdSuffix = ".debug"
             // Local development only: reads UNSPLASH_ACCESS_KEY from gitignored local.properties.
             buildConfigField("String", "UNSPLASH_ACCESS_KEY", "\"$debugUnsplashAccessKey\"")
             buildConfigField("String", "UNSPLASH_PROXY_BASE_URL", "\"$unsplashProxyBaseUrl\"")
@@ -114,11 +137,12 @@ android {
     }
 
     applicationVariants.all {
+        val buildFlavorName = flavorName.ifBlank { "default" }
         val buildVariantName = buildType.name
-        val appVersionName = versionName ?: "2.0.0"
+        val appVersionName = versionName ?: "3.0.0"
         outputs.all {
             (this as? com.android.build.gradle.internal.api.BaseVariantOutputImpl)?.outputFileName =
-                "DuskWall-v$appVersionName-$buildVariantName.apk"
+                "DuskWall-$buildFlavorName-$buildVariantName-$appVersionName.apk"
         }
     }
 

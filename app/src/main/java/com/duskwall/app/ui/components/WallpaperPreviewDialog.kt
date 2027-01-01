@@ -1,6 +1,7 @@
 package com.duskwall.app.ui.components
 
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -9,11 +10,18 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
@@ -29,27 +37,33 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.window.DialogWindowProvider
-import androidx.core.view.WindowCompat
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.allowHardware
+import coil3.request.crossfade
 import com.duskwall.app.domain.model.DuskWallPreferences
 import com.duskwall.app.domain.model.ThemeMode
 import com.duskwall.app.wallpaper.WallpaperCacheManager
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.File
 import kotlin.math.abs
+
+private data class BakedPreviewFiles(
+    val lightReadyFile: File? = null,
+    val darkReadyFile: File? = null
+)
 
 @Composable
 fun WallpaperPreviewDialog(
@@ -60,70 +74,87 @@ fun WallpaperPreviewDialog(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
+    val bakedFiles by produceState(
+        initialValue = BakedPreviewFiles(),
+        key1 = preferences.lightAssetHash,
+        key2 = preferences.darkAssetHash
+    ) {
+        value = withContext(Dispatchers.IO) {
+            val lightFile = File(context.filesDir, WallpaperCacheManager.LIGHT_READY_FILE)
+                .takeIf { it.exists() && it.length() > 0L }
+            val darkFile = File(context.filesDir, WallpaperCacheManager.DARK_READY_FILE)
+                .takeIf { it.exists() && it.length() > 0L }
+            BakedPreviewFiles(lightReadyFile = lightFile, darkReadyFile = darkFile)
+        }
+    }
+
     val animatedDimAlpha by animateFloatAsState(
         targetValue = if (previewMode == ThemeMode.DARK) dimmingPercent.coerceIn(0f, 0.60f) else 0f,
-        animationSpec = tween(durationMillis = 250),
+        animationSpec = tween(durationMillis = 150),
         label = "previewDimmingAlpha"
     )
 
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(
-            usePlatformDefaultWidth = false,
-            decorFitsSystemWindows = false
-        )
-    ) {
-        val dialogView = LocalView.current
-        SideEffect {
-            val window = (dialogView.parent as? DialogWindowProvider)?.window
-            if (window != null) {
-                WindowCompat.setDecorFitsSystemWindows(window, false)
-            }
-        }
+    BackHandler(onBack = onDismiss)
 
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black)
-        ) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black)
+            .pointerInput(Unit) {}
+    ) {
             Crossfade(
                 targetState = previewMode,
-                animationSpec = tween(durationMillis = 300),
+                animationSpec = tween(durationMillis = 150),
                 label = "previewThemeCrossfade"
             ) { mode ->
                 val slot = preferences.slotFor(mode)
-                val readyFile = File(
-                    context.filesDir,
-                    if (mode == ThemeMode.DARK) {
-                        WallpaperCacheManager.DARK_READY_FILE
-                    } else {
-                        WallpaperCacheManager.LIGHT_READY_FILE
-                    }
-                )
-                val usePreBaked = readyFile.exists() && readyFile.length() > 0L
-                val cacheKey = "${mode.name}_${preferences.assetHashFor(mode) ?: readyFile.lastModified()}"
+                val readyFile = if (mode == ThemeMode.DARK) {
+                    bakedFiles.darkReadyFile
+                } else {
+                    bakedFiles.lightReadyFile
+                }
+                val slotCacheKey = slot.imageUri?.let { "slot_${mode.name}_$it" }
+                val cacheKey = "${mode.name}_${preferences.assetHashFor(mode) ?: readyFile?.lastModified() ?: 0L}"
 
                 Box(modifier = Modifier.fillMaxSize()) {
                     when {
-                        usePreBaked -> {
-                            AsyncImage(
-                                model = ImageRequest.Builder(context)
+                        readyFile != null -> {
+                            val request = remember(readyFile, cacheKey, slotCacheKey) {
+                                ImageRequest.Builder(context)
                                     .data(readyFile)
                                     .memoryCacheKey(cacheKey)
                                     .diskCacheKey(cacheKey)
+                                    .apply {
+                                        if (slotCacheKey != null) {
+                                            placeholderMemoryCacheKey(slotCacheKey)
+                                        }
+                                    }
+                                    .crossfade(false)
                                     .allowHardware(false)
-                                    .build(),
+                                    .build()
+                            }
+                            AsyncImage(
+                                model = request,
                                 contentDescription = "Full-screen ${mode.name.lowercase()} preview",
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier.fillMaxSize()
                             )
                         }
                         !slot.imageUri.isNullOrBlank() -> {
-                            AsyncImage(
-                                model = ImageRequest.Builder(context)
+                            val request = remember(slot.imageUri, slotCacheKey) {
+                                ImageRequest.Builder(context)
                                     .data(Uri.parse(slot.imageUri))
+                                    .apply {
+                                        if (slotCacheKey != null) {
+                                            memoryCacheKey(slotCacheKey)
+                                        }
+                                    }
+                                    .crossfade(false)
                                     .allowHardware(false)
-                                    .build(),
+                                    .build()
+                            }
+                            AsyncImage(
+                                model = request,
                                 contentDescription = "Full-screen ${mode.name.lowercase()} preview",
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier.fillMaxSize()
@@ -141,23 +172,26 @@ fun WallpaperPreviewDialog(
                 }
             }
 
-            val darkReadyFile = File(context.filesDir, WallpaperCacheManager.DARK_READY_FILE)
             val isDarkBaked = previewMode == ThemeMode.DARK &&
-                darkReadyFile.exists() &&
-                darkReadyFile.length() > 0L &&
+                bakedFiles.darkReadyFile != null &&
                 abs(dimmingPercent - preferences.darkDimmingPercent) < 0.01f
-            if (!isDarkBaked && animatedDimAlpha > 0.005f) {
+            if (!isDarkBaked) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(Color.Black.copy(alpha = animatedDimAlpha))
+                        .graphicsLayer { alpha = animatedDimAlpha }
+                        .background(Color.Black)
                 )
             }
 
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .statusBarsPadding()
+                    .windowInsetsPadding(
+                        WindowInsets.statusBars
+                            .union(WindowInsets.displayCutout)
+                            .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+                    )
                     .padding(horizontal = 16.dp, vertical = 12.dp)
                     .align(Alignment.TopCenter)
             ) {
@@ -241,5 +275,4 @@ fun WallpaperPreviewDialog(
                 }
             }
         }
-    }
 }

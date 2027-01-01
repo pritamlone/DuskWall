@@ -13,12 +13,15 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.duskwall.app.domain.model.DuskWallPreferences
+import com.duskwall.app.domain.model.LivePlaybackState
 import com.duskwall.app.domain.model.StaticCropPreset
 import com.duskwall.app.domain.model.StaticImageEdit
 import com.duskwall.app.domain.model.ThemeMode
+import com.duskwall.app.domain.model.VideoBlurStyle
 import com.duskwall.app.domain.model.VideoPlaybackSpeed
 import com.duskwall.app.domain.model.VideoScalingMode
 import com.duskwall.app.domain.model.VideoSlotConfig
+import com.duskwall.app.domain.model.VideoTransformEdits
 import com.duskwall.app.domain.model.WallpaperSlotConfig
 import com.duskwall.app.domain.model.WallpaperTarget
 import kotlinx.coroutines.flow.Flow
@@ -251,6 +254,7 @@ class DuskWallPreferencesRepository(
                     setOptionalInt(prefs, KEY_LIVE_LIGHT_WIDTH, width)
                     setOptionalInt(prefs, KEY_LIVE_LIGHT_HEIGHT, height)
                     clearVideoTrimAndCrop(prefs, ThemeMode.LIGHT)
+                    prefs -= KEY_LIGHT_LIVE_STATE
                 }
                 ThemeMode.DARK -> {
                     prefs[KEY_LIVE_DARK_VIDEO_URI] = videoUri
@@ -260,6 +264,7 @@ class DuskWallPreferencesRepository(
                     setOptionalInt(prefs, KEY_LIVE_DARK_WIDTH, width)
                     setOptionalInt(prefs, KEY_LIVE_DARK_HEIGHT, height)
                     clearVideoTrimAndCrop(prefs, ThemeMode.DARK)
+                    prefs -= KEY_DARK_LIVE_STATE
                 }
             }
         }
@@ -284,6 +289,7 @@ class DuskWallPreferencesRepository(
                     setOptionalInt(prefs, KEY_LIVE_LIGHT_WIDTH, width)
                     setOptionalInt(prefs, KEY_LIVE_LIGHT_HEIGHT, height)
                     clearVideoTrimAndCrop(prefs, ThemeMode.LIGHT)
+                    prefs -= KEY_LIGHT_LIVE_STATE
                 }
                 ThemeMode.DARK -> {
                     prefs[KEY_LIVE_DARK_FOLDER_URI] = folderUri
@@ -293,6 +299,7 @@ class DuskWallPreferencesRepository(
                     setOptionalInt(prefs, KEY_LIVE_DARK_WIDTH, width)
                     setOptionalInt(prefs, KEY_LIVE_DARK_HEIGHT, height)
                     clearVideoTrimAndCrop(prefs, ThemeMode.DARK)
+                    prefs -= KEY_DARK_LIVE_STATE
                 }
             }
         }
@@ -309,6 +316,7 @@ class DuskWallPreferencesRepository(
                     prefs -= KEY_LIVE_LIGHT_WIDTH
                     prefs -= KEY_LIVE_LIGHT_HEIGHT
                     clearVideoTrimAndCrop(prefs, ThemeMode.LIGHT)
+                    prefs -= KEY_LIGHT_LIVE_STATE
                 }
                 ThemeMode.DARK -> {
                     prefs -= KEY_LIVE_DARK_VIDEO_URI
@@ -318,6 +326,7 @@ class DuskWallPreferencesRepository(
                     prefs -= KEY_LIVE_DARK_WIDTH
                     prefs -= KEY_LIVE_DARK_HEIGHT
                     clearVideoTrimAndCrop(prefs, ThemeMode.DARK)
+                    prefs -= KEY_DARK_LIVE_STATE
                 }
             }
         }
@@ -351,42 +360,72 @@ class DuskWallPreferencesRepository(
         }
     }
 
+    suspend fun setLivePlaybackState(
+        mode: ThemeMode,
+        isPaused: Boolean,
+        positionMs: Long
+    ) {
+        val encoded = LivePlaybackState(
+            isPaused = isPaused,
+            positionMs = positionMs.coerceAtLeast(0L)
+        ).encode()
+        dataStore.edit { prefs ->
+            when (mode) {
+                ThemeMode.LIGHT -> prefs[KEY_LIGHT_LIVE_STATE] = encoded
+                ThemeMode.DARK -> prefs[KEY_DARK_LIVE_STATE] = encoded
+            }
+        }
+    }
+
     suspend fun setVideoTrimAndCrop(
         mode: ThemeMode,
-        trimStartMs: Long,
-        trimEndMs: Long?,
-        cropScale: Float,
-        cropOffsetX: Float,
-        cropOffsetY: Float,
-        rotationDegrees: Int = 0,
-        isMirrored: Boolean = false
+        edits: VideoTransformEdits
     ) {
-        val safeStart = trimStartMs.coerceAtLeast(0L)
-        val safeEnd = trimEndMs?.takeIf { it > safeStart + VideoSlotConfig.MIN_TRIM_DURATION_MS }
-        val safeScale = cropScale.coerceIn(1f, VideoSlotConfig.MAX_CROP_SCALE)
-        val safeOffsetX = cropOffsetX.coerceIn(-VideoSlotConfig.MAX_CROP_OFFSET, VideoSlotConfig.MAX_CROP_OFFSET)
-        val safeOffsetY = cropOffsetY.coerceIn(-VideoSlotConfig.MAX_CROP_OFFSET, VideoSlotConfig.MAX_CROP_OFFSET)
-        val safeRotation = VideoSlotConfig.normalizeRotationDegrees(rotationDegrees)
+        val safeStart = edits.trimStartMs.coerceAtLeast(0L)
+        val safeEnd = edits.trimEndMs?.takeIf { it > safeStart + VideoSlotConfig.MIN_TRIM_DURATION_MS }
+        val minScale = if (edits.cropPreset == StaticCropPreset.FREE) StaticImageEdit.MIN_FREE_SCALE else 1f
+        val safeScale = edits.cropScale.coerceIn(minScale, StaticImageEdit.MAX_CROP_SCALE)
+        val safeOffsetX = edits.cropOffsetX.coerceIn(-StaticImageEdit.MAX_CROP_OFFSET, StaticImageEdit.MAX_CROP_OFFSET)
+        val safeOffsetY = edits.cropOffsetY.coerceIn(-StaticImageEdit.MAX_CROP_OFFSET, StaticImageEdit.MAX_CROP_OFFSET)
+        val safeRotation = VideoSlotConfig.normalizeRotationDegrees(edits.rotationDegrees)
+        val safeBrightness = edits.brightness.coerceIn(StaticImageEdit.MIN_BRIGHTNESS, StaticImageEdit.MAX_BRIGHTNESS)
+        val safeContrast = edits.contrast.coerceIn(StaticImageEdit.MIN_CONTRAST, StaticImageEdit.MAX_CONTRAST)
+        val safeSaturation = edits.saturation.coerceIn(StaticImageEdit.MIN_SATURATION, StaticImageEdit.MAX_SATURATION)
+        val safeBlur = edits.blurRadius.coerceIn(0f, StaticImageEdit.MAX_BLUR_RADIUS)
 
         dataStore.edit { prefs ->
             when (mode) {
                 ThemeMode.LIGHT -> {
                     prefs[KEY_LIVE_LIGHT_TRIM_START_MS] = safeStart
                     setOptionalLong(prefs, KEY_LIVE_LIGHT_TRIM_END_MS, safeEnd)
+                    prefs[KEY_LIVE_LIGHT_CROP_PRESET] = edits.cropPreset.name
                     prefs[KEY_LIVE_LIGHT_CROP_SCALE] = safeScale
                     prefs[KEY_LIVE_LIGHT_CROP_OFFSET_X] = safeOffsetX
                     prefs[KEY_LIVE_LIGHT_CROP_OFFSET_Y] = safeOffsetY
                     prefs[KEY_LIVE_LIGHT_ROTATION_DEGREES] = safeRotation
-                    prefs[KEY_LIVE_LIGHT_IS_MIRRORED] = isMirrored
+                    prefs[KEY_LIVE_LIGHT_IS_MIRRORED] = edits.isMirrored
+                    prefs[KEY_LIVE_LIGHT_FLIP_VERTICAL] = edits.flipVertical
+                    prefs[KEY_LIVE_LIGHT_BRIGHTNESS] = safeBrightness
+                    prefs[KEY_LIVE_LIGHT_CONTRAST] = safeContrast
+                    prefs[KEY_LIVE_LIGHT_SATURATION] = safeSaturation
+                    prefs[KEY_LIVE_LIGHT_BLUR_RADIUS] = safeBlur
+                    prefs[KEY_LIVE_LIGHT_BLUR_STYLE] = edits.blurStyle.name
                 }
                 ThemeMode.DARK -> {
                     prefs[KEY_LIVE_DARK_TRIM_START_MS] = safeStart
                     setOptionalLong(prefs, KEY_LIVE_DARK_TRIM_END_MS, safeEnd)
+                    prefs[KEY_LIVE_DARK_CROP_PRESET] = edits.cropPreset.name
                     prefs[KEY_LIVE_DARK_CROP_SCALE] = safeScale
                     prefs[KEY_LIVE_DARK_CROP_OFFSET_X] = safeOffsetX
                     prefs[KEY_LIVE_DARK_CROP_OFFSET_Y] = safeOffsetY
                     prefs[KEY_LIVE_DARK_ROTATION_DEGREES] = safeRotation
-                    prefs[KEY_LIVE_DARK_IS_MIRRORED] = isMirrored
+                    prefs[KEY_LIVE_DARK_IS_MIRRORED] = edits.isMirrored
+                    prefs[KEY_LIVE_DARK_FLIP_VERTICAL] = edits.flipVertical
+                    prefs[KEY_LIVE_DARK_BRIGHTNESS] = safeBrightness
+                    prefs[KEY_LIVE_DARK_CONTRAST] = safeContrast
+                    prefs[KEY_LIVE_DARK_SATURATION] = safeSaturation
+                    prefs[KEY_LIVE_DARK_BLUR_RADIUS] = safeBlur
+                    prefs[KEY_LIVE_DARK_BLUR_STYLE] = edits.blurStyle.name
                 }
             }
         }
@@ -397,20 +436,34 @@ class DuskWallPreferencesRepository(
             ThemeMode.LIGHT -> {
                 prefs -= KEY_LIVE_LIGHT_TRIM_START_MS
                 prefs -= KEY_LIVE_LIGHT_TRIM_END_MS
+                prefs -= KEY_LIVE_LIGHT_CROP_PRESET
                 prefs -= KEY_LIVE_LIGHT_CROP_SCALE
                 prefs -= KEY_LIVE_LIGHT_CROP_OFFSET_X
                 prefs -= KEY_LIVE_LIGHT_CROP_OFFSET_Y
                 prefs -= KEY_LIVE_LIGHT_ROTATION_DEGREES
                 prefs -= KEY_LIVE_LIGHT_IS_MIRRORED
+                prefs -= KEY_LIVE_LIGHT_FLIP_VERTICAL
+                prefs -= KEY_LIVE_LIGHT_BRIGHTNESS
+                prefs -= KEY_LIVE_LIGHT_CONTRAST
+                prefs -= KEY_LIVE_LIGHT_SATURATION
+                prefs -= KEY_LIVE_LIGHT_BLUR_RADIUS
+                prefs -= KEY_LIVE_LIGHT_BLUR_STYLE
             }
             ThemeMode.DARK -> {
                 prefs -= KEY_LIVE_DARK_TRIM_START_MS
                 prefs -= KEY_LIVE_DARK_TRIM_END_MS
+                prefs -= KEY_LIVE_DARK_CROP_PRESET
                 prefs -= KEY_LIVE_DARK_CROP_SCALE
                 prefs -= KEY_LIVE_DARK_CROP_OFFSET_X
                 prefs -= KEY_LIVE_DARK_CROP_OFFSET_Y
                 prefs -= KEY_LIVE_DARK_ROTATION_DEGREES
                 prefs -= KEY_LIVE_DARK_IS_MIRRORED
+                prefs -= KEY_LIVE_DARK_FLIP_VERTICAL
+                prefs -= KEY_LIVE_DARK_BRIGHTNESS
+                prefs -= KEY_LIVE_DARK_CONTRAST
+                prefs -= KEY_LIVE_DARK_SATURATION
+                prefs -= KEY_LIVE_DARK_BLUR_RADIUS
+                prefs -= KEY_LIVE_DARK_BLUR_STYLE
             }
         }
     }
@@ -518,6 +571,36 @@ class DuskWallPreferencesRepository(
     suspend fun setLockScreenCarouselReviewed(reviewed: Boolean) {
         dataStore.edit { prefs ->
             prefs[KEY_LOCK_CAROUSEL_REVIEWED] = reviewed
+        }
+    }
+
+    suspend fun setAutoCheckUpdatesEnabled(enabled: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[KEY_AUTO_CHECK_UPDATES_ENABLED] = enabled
+        }
+    }
+
+    suspend fun setAutoUpdateEnabled(enabled: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[KEY_AUTO_UPDATE_ENABLED] = enabled
+        }
+    }
+
+    suspend fun setUpdateSourceGithubEnabled(enabled: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[KEY_UPDATE_SOURCE_GITHUB_ENABLED] = enabled
+        }
+    }
+
+    suspend fun setUpdateSourcePhonePeEnabled(enabled: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[KEY_UPDATE_SOURCE_PHONEPE_ENABLED] = enabled
+        }
+    }
+
+    suspend fun setLastUpdateCheckEpochMs(epochMs: Long) {
+        dataStore.edit { prefs ->
+            prefs[KEY_LAST_UPDATE_CHECK_EPOCH_MS] = epochMs
         }
     }
 
@@ -720,6 +803,10 @@ class DuskWallPreferencesRepository(
             photographerUrl = prefs[KEY_DARK_PHOTOGRAPHER_URL],
             edit = readStaticEdit(prefs, ThemeMode.DARK)
         )
+        val lightCropPreset = prefs[KEY_LIVE_LIGHT_CROP_PRESET]
+            ?.let { runCatching { StaticCropPreset.valueOf(it) }.getOrNull() }
+            ?: StaticCropPreset.FILL_CROP
+        val lightMinScale = if (lightCropPreset == StaticCropPreset.FREE) StaticImageEdit.MIN_FREE_SCALE else 1f
         val liveLightSlot = VideoSlotConfig(
             videoUri = prefs[KEY_LIVE_LIGHT_VIDEO_URI],
             folderUri = prefs[KEY_LIVE_LIGHT_FOLDER_URI],
@@ -729,16 +816,31 @@ class DuskWallPreferencesRepository(
             height = prefs[KEY_LIVE_LIGHT_HEIGHT],
             trimStartMs = (prefs[KEY_LIVE_LIGHT_TRIM_START_MS] ?: 0L).coerceAtLeast(0L),
             trimEndMs = prefs[KEY_LIVE_LIGHT_TRIM_END_MS],
-            cropScale = (prefs[KEY_LIVE_LIGHT_CROP_SCALE] ?: 1f).coerceIn(1f, VideoSlotConfig.MAX_CROP_SCALE),
+            cropPreset = lightCropPreset,
+            cropScale = (prefs[KEY_LIVE_LIGHT_CROP_SCALE] ?: 1f).coerceIn(lightMinScale, StaticImageEdit.MAX_CROP_SCALE),
             cropOffsetX = (prefs[KEY_LIVE_LIGHT_CROP_OFFSET_X] ?: 0f)
-                .coerceIn(-VideoSlotConfig.MAX_CROP_OFFSET, VideoSlotConfig.MAX_CROP_OFFSET),
+                .coerceIn(-StaticImageEdit.MAX_CROP_OFFSET, StaticImageEdit.MAX_CROP_OFFSET),
             cropOffsetY = (prefs[KEY_LIVE_LIGHT_CROP_OFFSET_Y] ?: 0f)
-                .coerceIn(-VideoSlotConfig.MAX_CROP_OFFSET, VideoSlotConfig.MAX_CROP_OFFSET),
+                .coerceIn(-StaticImageEdit.MAX_CROP_OFFSET, StaticImageEdit.MAX_CROP_OFFSET),
             rotationDegrees = VideoSlotConfig.normalizeRotationDegrees(
                 prefs[KEY_LIVE_LIGHT_ROTATION_DEGREES] ?: 0
             ),
-            isMirrored = prefs[KEY_LIVE_LIGHT_IS_MIRRORED] ?: false
+            isMirrored = prefs[KEY_LIVE_LIGHT_IS_MIRRORED] ?: false,
+            flipVertical = prefs[KEY_LIVE_LIGHT_FLIP_VERTICAL] ?: false,
+            brightness = (prefs[KEY_LIVE_LIGHT_BRIGHTNESS] ?: 0f)
+                .coerceIn(StaticImageEdit.MIN_BRIGHTNESS, StaticImageEdit.MAX_BRIGHTNESS),
+            contrast = (prefs[KEY_LIVE_LIGHT_CONTRAST] ?: 1f)
+                .coerceIn(StaticImageEdit.MIN_CONTRAST, StaticImageEdit.MAX_CONTRAST),
+            saturation = (prefs[KEY_LIVE_LIGHT_SATURATION] ?: 1f)
+                .coerceIn(StaticImageEdit.MIN_SATURATION, StaticImageEdit.MAX_SATURATION),
+            blurRadius = (prefs[KEY_LIVE_LIGHT_BLUR_RADIUS] ?: 0f)
+                .coerceIn(0f, StaticImageEdit.MAX_BLUR_RADIUS),
+            blurStyle = VideoBlurStyle.fromName(prefs[KEY_LIVE_LIGHT_BLUR_STYLE])
         )
+        val darkCropPreset = prefs[KEY_LIVE_DARK_CROP_PRESET]
+            ?.let { runCatching { StaticCropPreset.valueOf(it) }.getOrNull() }
+            ?: StaticCropPreset.FILL_CROP
+        val darkMinScale = if (darkCropPreset == StaticCropPreset.FREE) StaticImageEdit.MIN_FREE_SCALE else 1f
         val liveDarkSlot = VideoSlotConfig(
             videoUri = prefs[KEY_LIVE_DARK_VIDEO_URI],
             folderUri = prefs[KEY_LIVE_DARK_FOLDER_URI],
@@ -748,15 +850,26 @@ class DuskWallPreferencesRepository(
             height = prefs[KEY_LIVE_DARK_HEIGHT],
             trimStartMs = (prefs[KEY_LIVE_DARK_TRIM_START_MS] ?: 0L).coerceAtLeast(0L),
             trimEndMs = prefs[KEY_LIVE_DARK_TRIM_END_MS],
-            cropScale = (prefs[KEY_LIVE_DARK_CROP_SCALE] ?: 1f).coerceIn(1f, VideoSlotConfig.MAX_CROP_SCALE),
+            cropPreset = darkCropPreset,
+            cropScale = (prefs[KEY_LIVE_DARK_CROP_SCALE] ?: 1f).coerceIn(darkMinScale, StaticImageEdit.MAX_CROP_SCALE),
             cropOffsetX = (prefs[KEY_LIVE_DARK_CROP_OFFSET_X] ?: 0f)
-                .coerceIn(-VideoSlotConfig.MAX_CROP_OFFSET, VideoSlotConfig.MAX_CROP_OFFSET),
+                .coerceIn(-StaticImageEdit.MAX_CROP_OFFSET, StaticImageEdit.MAX_CROP_OFFSET),
             cropOffsetY = (prefs[KEY_LIVE_DARK_CROP_OFFSET_Y] ?: 0f)
-                .coerceIn(-VideoSlotConfig.MAX_CROP_OFFSET, VideoSlotConfig.MAX_CROP_OFFSET),
+                .coerceIn(-StaticImageEdit.MAX_CROP_OFFSET, StaticImageEdit.MAX_CROP_OFFSET),
             rotationDegrees = VideoSlotConfig.normalizeRotationDegrees(
                 prefs[KEY_LIVE_DARK_ROTATION_DEGREES] ?: 0
             ),
-            isMirrored = prefs[KEY_LIVE_DARK_IS_MIRRORED] ?: false
+            isMirrored = prefs[KEY_LIVE_DARK_IS_MIRRORED] ?: false,
+            flipVertical = prefs[KEY_LIVE_DARK_FLIP_VERTICAL] ?: false,
+            brightness = (prefs[KEY_LIVE_DARK_BRIGHTNESS] ?: 0f)
+                .coerceIn(StaticImageEdit.MIN_BRIGHTNESS, StaticImageEdit.MAX_BRIGHTNESS),
+            contrast = (prefs[KEY_LIVE_DARK_CONTRAST] ?: 1f)
+                .coerceIn(StaticImageEdit.MIN_CONTRAST, StaticImageEdit.MAX_CONTRAST),
+            saturation = (prefs[KEY_LIVE_DARK_SATURATION] ?: 1f)
+                .coerceIn(StaticImageEdit.MIN_SATURATION, StaticImageEdit.MAX_SATURATION),
+            blurRadius = (prefs[KEY_LIVE_DARK_BLUR_RADIUS] ?: 0f)
+                .coerceIn(0f, StaticImageEdit.MAX_BLUR_RADIUS),
+            blurStyle = VideoBlurStyle.fromName(prefs[KEY_LIVE_DARK_BLUR_STYLE])
         )
         val target = prefs[KEY_WALLPAPER_TARGET]
             ?.let { runCatching { WallpaperTarget.valueOf(it) }.getOrNull() }
@@ -798,6 +911,8 @@ class DuskWallPreferencesRepository(
             hasCustomUnsplashKey = hasCustomKey,
             liveLightSlot = liveLightSlot,
             liveDarkSlot = liveDarkSlot,
+            lightLiveState = LivePlaybackState.decode(prefs[KEY_LIGHT_LIVE_STATE]),
+            darkLiveState = LivePlaybackState.decode(prefs[KEY_DARK_LIVE_STATE]),
             liveWallpaperTarget = liveTarget,
             lastConfirmedLiveTarget = lastConfirmedLiveTarget,
             videoScalingMode = scalingMode,
@@ -814,7 +929,12 @@ class DuskWallPreferencesRepository(
             liveAudioMuteOnPhoneSpeaker = prefs[KEY_LIVE_AUDIO_MUTE_ON_PHONE_SPEAKER] ?: false,
             liveAudioMuteInSilentOrVibrate = prefs[KEY_LIVE_AUDIO_MUTE_IN_SILENT_VIBRATE] ?: true,
             onboardingCompleted = prefs[KEY_ONBOARDING_COMPLETED] ?: false,
-            lockScreenCarouselReviewed = prefs[KEY_LOCK_CAROUSEL_REVIEWED] ?: false
+            lockScreenCarouselReviewed = prefs[KEY_LOCK_CAROUSEL_REVIEWED] ?: false,
+            autoCheckUpdatesEnabled = prefs[KEY_AUTO_CHECK_UPDATES_ENABLED] ?: true,
+            autoUpdateEnabled = prefs[KEY_AUTO_UPDATE_ENABLED] ?: false,
+            updateSourceGithubEnabled = prefs[KEY_UPDATE_SOURCE_GITHUB_ENABLED] ?: true,
+            updateSourcePhonePeEnabled = prefs[KEY_UPDATE_SOURCE_PHONEPE_ENABLED] ?: true,
+            lastUpdateCheckEpochMs = prefs[KEY_LAST_UPDATE_CHECK_EPOCH_MS] ?: 0L
         )
     }
 
@@ -877,11 +997,18 @@ class DuskWallPreferencesRepository(
         private val KEY_LIVE_LIGHT_HEIGHT = intPreferencesKey("live_light_height")
         private val KEY_LIVE_LIGHT_TRIM_START_MS = longPreferencesKey("live_light_trim_start_ms")
         private val KEY_LIVE_LIGHT_TRIM_END_MS = longPreferencesKey("live_light_trim_end_ms")
+        private val KEY_LIVE_LIGHT_CROP_PRESET = stringPreferencesKey("live_light_crop_preset")
         private val KEY_LIVE_LIGHT_CROP_SCALE = floatPreferencesKey("live_light_crop_scale")
         private val KEY_LIVE_LIGHT_CROP_OFFSET_X = floatPreferencesKey("live_light_crop_offset_x")
         private val KEY_LIVE_LIGHT_CROP_OFFSET_Y = floatPreferencesKey("live_light_crop_offset_y")
         private val KEY_LIVE_LIGHT_ROTATION_DEGREES = intPreferencesKey("live_light_rotation_degrees")
         private val KEY_LIVE_LIGHT_IS_MIRRORED = booleanPreferencesKey("live_light_is_mirrored")
+        private val KEY_LIVE_LIGHT_FLIP_VERTICAL = booleanPreferencesKey("live_light_flip_vertical")
+        private val KEY_LIVE_LIGHT_BRIGHTNESS = floatPreferencesKey("live_light_brightness")
+        private val KEY_LIVE_LIGHT_CONTRAST = floatPreferencesKey("live_light_contrast")
+        private val KEY_LIVE_LIGHT_SATURATION = floatPreferencesKey("live_light_saturation")
+        private val KEY_LIVE_LIGHT_BLUR_RADIUS = floatPreferencesKey("live_light_blur_radius")
+        private val KEY_LIVE_LIGHT_BLUR_STYLE = stringPreferencesKey("live_light_blur_style")
 
         private val KEY_LIVE_DARK_VIDEO_URI = stringPreferencesKey("live_dark_video_uri")
         private val KEY_LIVE_DARK_FOLDER_URI = stringPreferencesKey("live_dark_folder_uri")
@@ -891,13 +1018,22 @@ class DuskWallPreferencesRepository(
         private val KEY_LIVE_DARK_HEIGHT = intPreferencesKey("live_dark_height")
         private val KEY_LIVE_DARK_TRIM_START_MS = longPreferencesKey("live_dark_trim_start_ms")
         private val KEY_LIVE_DARK_TRIM_END_MS = longPreferencesKey("live_dark_trim_end_ms")
+        private val KEY_LIVE_DARK_CROP_PRESET = stringPreferencesKey("live_dark_crop_preset")
         private val KEY_LIVE_DARK_CROP_SCALE = floatPreferencesKey("live_dark_crop_scale")
         private val KEY_LIVE_DARK_CROP_OFFSET_X = floatPreferencesKey("live_dark_crop_offset_x")
         private val KEY_LIVE_DARK_CROP_OFFSET_Y = floatPreferencesKey("live_dark_crop_offset_y")
         private val KEY_LIVE_DARK_ROTATION_DEGREES = intPreferencesKey("live_dark_rotation_degrees")
         private val KEY_LIVE_DARK_IS_MIRRORED = booleanPreferencesKey("live_dark_is_mirrored")
+        private val KEY_LIVE_DARK_FLIP_VERTICAL = booleanPreferencesKey("live_dark_flip_vertical")
+        private val KEY_LIVE_DARK_BRIGHTNESS = floatPreferencesKey("live_dark_brightness")
+        private val KEY_LIVE_DARK_CONTRAST = floatPreferencesKey("live_dark_contrast")
+        private val KEY_LIVE_DARK_SATURATION = floatPreferencesKey("live_dark_saturation")
+        private val KEY_LIVE_DARK_BLUR_RADIUS = floatPreferencesKey("live_dark_blur_radius")
+        private val KEY_LIVE_DARK_BLUR_STYLE = stringPreferencesKey("live_dark_blur_style")
 
         private val KEY_VIDEO_SCALING_MODE = stringPreferencesKey("video_scaling_mode")
+        private val KEY_LIGHT_LIVE_STATE = stringPreferencesKey("light_live_state")
+        private val KEY_DARK_LIVE_STATE = stringPreferencesKey("dark_live_state")
         private val KEY_LIVE_WALLPAPER_TARGET = stringPreferencesKey("live_wallpaper_target")
         private val KEY_LAST_CONFIRMED_LIVE_TARGET = stringPreferencesKey("last_confirmed_live_target")
         private val KEY_VIDEO_PLAYBACK_SPEED = floatPreferencesKey("video_playback_speed")
@@ -916,5 +1052,11 @@ class DuskWallPreferencesRepository(
 
         private val KEY_ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
         private val KEY_LOCK_CAROUSEL_REVIEWED = booleanPreferencesKey("lock_screen_carousel_reviewed")
+
+        private val KEY_AUTO_CHECK_UPDATES_ENABLED = booleanPreferencesKey("auto_check_updates_enabled")
+        private val KEY_AUTO_UPDATE_ENABLED = booleanPreferencesKey("auto_update_enabled")
+        private val KEY_UPDATE_SOURCE_GITHUB_ENABLED = booleanPreferencesKey("update_source_github_enabled")
+        private val KEY_UPDATE_SOURCE_PHONEPE_ENABLED = booleanPreferencesKey("update_source_phonepe_enabled")
+        private val KEY_LAST_UPDATE_CHECK_EPOCH_MS = longPreferencesKey("last_update_check_epoch_ms")
     }
 }

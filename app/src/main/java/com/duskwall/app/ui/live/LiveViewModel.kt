@@ -19,6 +19,7 @@ import com.duskwall.app.domain.model.ThemeMode
 import com.duskwall.app.domain.model.VideoPlaybackSpeed
 import com.duskwall.app.domain.model.VideoScalingMode
 import com.duskwall.app.domain.model.VideoSlotConfig
+import com.duskwall.app.domain.model.VideoTransformEdits
 import com.duskwall.app.domain.model.WallpaperTarget
 import com.duskwall.app.service.DuskWallLiveService
 import com.duskwall.app.wallpaper.ThemeDetectionManager
@@ -35,8 +36,6 @@ data class LiveUiState(
     val preferences: DuskWallPreferences = DuskWallPreferences(),
     val activeSystemTheme: ThemeMode = ThemeMode.DARK,
     val liveDimmingSlider: Float = 0.15f,
-    val liveAudioVolumeSlider: Float = 0.70f,
-    val isAudioSettingsVisible: Boolean = false,
     val isPreviewDialogVisible: Boolean = false,
     val previewMode: ThemeMode = ThemeMode.DARK,
     val editingTrimCropMode: ThemeMode? = null,
@@ -71,8 +70,7 @@ class LiveViewModel(
                 _uiState.update { state ->
                     state.copy(
                         preferences = prefs,
-                        liveDimmingSlider = prefs.videoDarkDimmingPercent,
-                        liveAudioVolumeSlider = prefs.liveAudioVolume
+                        liveDimmingSlider = prefs.videoDarkDimmingPercent
                     )
                 }
                 maybeRepairSlotThumbnail(ThemeMode.LIGHT, prefs.liveLightSlot)
@@ -363,59 +361,6 @@ class LiveViewModel(
         }
     }
 
-    fun onToggleAudioSettingsSheet(visible: Boolean) {
-        _uiState.update { it.copy(isAudioSettingsVisible = visible) }
-    }
-
-    fun onLiveAudioEnabledToggled(enabled: Boolean) {
-        viewModelScope.launch {
-            preferencesRepository.setLiveAudioEnabled(enabled)
-        }
-    }
-
-    fun onLiveAudioVolumeChanged(value: Float) {
-        _uiState.update {
-            it.copy(liveAudioVolumeSlider = value.coerceIn(0f, 1f))
-        }
-    }
-
-    fun onLiveAudioVolumeCommitted() {
-        val committed = _uiState.value.liveAudioVolumeSlider
-        viewModelScope.launch {
-            preferencesRepository.setLiveAudioVolume(committed)
-        }
-    }
-
-    fun onLiveAudioMuteWhenMediaPlayingToggled(enabled: Boolean) {
-        viewModelScope.launch {
-            preferencesRepository.setLiveAudioMuteWhenMediaPlaying(enabled)
-        }
-    }
-
-    fun onLiveAudioMuteOnBluetoothToggled(enabled: Boolean) {
-        viewModelScope.launch {
-            preferencesRepository.setLiveAudioMuteOnBluetooth(enabled)
-        }
-    }
-
-    fun onLiveAudioMuteOnWiredHeadsetToggled(enabled: Boolean) {
-        viewModelScope.launch {
-            preferencesRepository.setLiveAudioMuteOnWiredHeadset(enabled)
-        }
-    }
-
-    fun onLiveAudioMuteOnPhoneSpeakerToggled(enabled: Boolean) {
-        viewModelScope.launch {
-            preferencesRepository.setLiveAudioMuteOnPhoneSpeaker(enabled)
-        }
-    }
-
-    fun onLiveAudioMuteInSilentOrVibrateToggled(enabled: Boolean) {
-        viewModelScope.launch {
-            preferencesRepository.setLiveAudioMuteInSilentOrVibrate(enabled)
-        }
-    }
-
     fun onTogglePreviewDialog(visible: Boolean, initialMode: ThemeMode? = null) {
         _uiState.update { state ->
             state.copy(
@@ -441,29 +386,14 @@ class LiveViewModel(
 
     fun onSaveVideoTrimAndCrop(
         mode: ThemeMode,
-        trimStartMs: Long,
-        trimEndMs: Long?,
-        cropScale: Float,
-        cropOffsetX: Float,
-        cropOffsetY: Float,
-        rotationDegrees: Int,
-        isMirrored: Boolean
+        edits: VideoTransformEdits
     ) {
         viewModelScope.launch {
-            preferencesRepository.setVideoTrimAndCrop(
-                mode = mode,
-                trimStartMs = trimStartMs,
-                trimEndMs = trimEndMs,
-                cropScale = cropScale,
-                cropOffsetX = cropOffsetX,
-                cropOffsetY = cropOffsetY,
-                rotationDegrees = rotationDegrees,
-                isMirrored = isMirrored
-            )
+            preferencesRepository.setVideoTrimAndCrop(mode = mode, edits = edits)
             _uiState.update {
                 it.copy(
                     editingTrimCropMode = null,
-                    statusMessage = "${mode.displayName()} trim & framing saved."
+                    statusMessage = "${mode.displayName()} video edits saved."
                 )
             }
         }

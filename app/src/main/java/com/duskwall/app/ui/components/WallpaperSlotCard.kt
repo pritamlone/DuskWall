@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -49,6 +50,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -104,12 +106,16 @@ fun WallpaperSlotCard(
         Box(modifier = Modifier.fillMaxSize()) {
             val previewUri = slot.imageUri
             if (!previewUri.isNullOrBlank()) {
-                AsyncImage(
-                    model = ImageRequest.Builder(context)
+                val imageRequest = remember(previewUri, mode) {
+                    ImageRequest.Builder(context)
                         .data(Uri.parse(previewUri))
-                        .crossfade(true)
+                        .memoryCacheKey("slot_${mode.name}_$previewUri")
+                        .crossfade(false)
                         .allowHardware(false)
-                        .build(),
+                        .build()
+                }
+                AsyncImage(
+                    model = imageRequest,
                     contentDescription = "${mode.name} wallpaper preview",
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()
@@ -117,22 +123,21 @@ fun WallpaperSlotCard(
 
                 val animatedDimAlpha by animateFloatAsState(
                     targetValue = if (isDarkSlot) dimmingOverlayAlpha.coerceIn(0f, 0.60f) else 0f,
-                    animationSpec = tween(durationMillis = 160),
+                    animationSpec = tween(durationMillis = 150),
                     label = "cardDimmingAlpha"
                 )
-                if (animatedDimAlpha > 0.005f) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(Color.Black.copy(alpha = animatedDimAlpha))
-                    )
-                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer { alpha = animatedDimAlpha }
+                        .background(Color.Black)
+                )
 
                 // Subtle bottom scrim for legibility
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(108.dp)
+                        .fillMaxHeight(0.5f)
                         .align(Alignment.BottomCenter)
                         .background(
                             Brush.verticalGradient(

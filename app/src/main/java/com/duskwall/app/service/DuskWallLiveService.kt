@@ -85,6 +85,7 @@ class DuskWallLiveService : WallpaperService() {
     inner class DuskWallEngine : Engine() {
 
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+        private val persistScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         private val mainHandler = Handler(Looper.getMainLooper())
 
         private val powerManager: PowerManager? by lazy {
@@ -129,6 +130,7 @@ class DuskWallLiveService : WallpaperService() {
         private var cachedInputSurface: Surface? = null
         private var isVideoPipelineAttached: Boolean = false
         private var loadedVideoUri: String? = null
+        private var loadedVideoMode: ThemeMode? = null
         private var loadedTrimStartMs: Long = 0L
         private var loadedTrimEndMs: Long? = null
         private var isUserPaused: Boolean = false
@@ -300,7 +302,8 @@ class DuskWallLiveService : WallpaperService() {
             surfaceReady = false
             cachedInputSurface = null
             stopLoopTicker()
-            pauseVideoPipeline()
+            persistPlaybackStateForMode(loadedVideoMode ?: currentMode)
+            pauseVideoPipeline(persistState = false)
             glRenderer?.detachSurfaceSync()
             super.onSurfaceDestroyed(holder)
         }
@@ -325,6 +328,7 @@ class DuskWallLiveService : WallpaperService() {
                 }
             } else {
                 stopLoopTicker()
+                persistPlaybackStateForMode(loadedVideoMode ?: currentMode)
                 exoPlayer?.volume = 0f
                 exoPlayer?.pause()
                 cancelImageCrossfadeAndSnap()
@@ -374,7 +378,31 @@ class DuskWallLiveService : WallpaperService() {
             lastTapTimeMs = 0L
             isUserPaused = !isUserPaused
             Log.d(TAG, "Double-tap ($source) -> isUserPaused=$isUserPaused")
+            persistPlaybackStateForMode(currentMode)
             syncVideoPlaybackState()
+        }
+
+        private fun persistPlaybackStateForMode(mode: ThemeMode) {
+            val app = application as? DuskWallApplication ?: return
+            if (!hasLoadedInitialPrefs) return
+            val player = exoPlayer
+            val posMs = if (player != null && loadedVideoMode == mode && loadedVideoUri != null) {
+                player.currentPosition.coerceAtLeast(0L)
+            } else {
+                latestPrefs.livePlaybackStateFor(mode).positionMs.coerceAtLeast(0L)
+            }
+            val paused = if (loadedVideoMode == mode) {
+                isUserPaused
+            } else {
+                latestPrefs.livePlaybackStateFor(mode).isPaused
+            }
+            persistScope.launch {
+                app.container.preferencesRepository.setLivePlaybackState(
+                    mode = mode,
+                    isPaused = paused,
+                    positionMs = posMs
+                )
+            }
         }
 
         fun requestRefresh(forceReload: Boolean = false) {
@@ -395,6 +423,7 @@ class DuskWallLiveService : WallpaperService() {
         fun onSystemThemeChanged(newMode: ThemeMode) {
             if (currentMode == newMode) return
             val previousMode = currentMode
+            persistPlaybackStateForMode(previousMode)
             currentMode = newMode
 
             if (shouldUseVideoMode()) {
@@ -408,7 +437,7 @@ class DuskWallLiveService : WallpaperService() {
                     reconcilePipeline(forceReloadVideo = true)
                 }
             } else {
-                pauseVideoPipeline()
+                pauseVideoPipeline(persistState = false)
                 if (isVisible && surfaceReady) {
                     startImageCrossfade(fromMode = previousMode, toMode = newMode)
                 } else {
@@ -494,7 +523,8 @@ class DuskWallLiveService : WallpaperService() {
             renderer.setVideoMode()
 
             val trimChanged = loadedTrimStartMs != slot.trimStartMs || loadedTrimEndMs != slot.trimEndMs
-            if (forceReloadVideo || loadedVideoUri != targetUri || trimChanged) {
+            val modeChanged = loadedVideoMode != currentMode
+            if (forceReloadVideo || loadedVideoUri != targetUri || trimChanged || modeChanged) {
                 Log.i(
                     TAG,
                     "Preparing live video mode=$currentMode uri=$targetUri trim=[${slot.trimStartMs}, ${slot.trimEndMs}]"
@@ -502,6 +532,9 @@ class DuskWallLiveService : WallpaperService() {
                 if (loadedVideoUri != targetUri) {
                     renderer.resetVideoFrameState()
                 }
+                val savedState = latestPrefs.livePlaybackStateFor(currentMode)
+                isUserPaused = savedState.isPaused
+                loadedVideoMode = currentMode
                 loadedVideoUri = targetUri
                 loadedTrimStartMs = slot.trimStartMs
                 loadedTrimEndMs = slot.trimEndMs
@@ -513,6 +546,12 @@ class DuskWallLiveService : WallpaperService() {
                     )
                 )
                 player.prepare()
+                if (savedState.positionMs > 0L) {
+                    val maxSeek = slot.effectiveDurationMs
+                        ?.takeIf { it > 0L }
+                        ?: Long.MAX_VALUE
+                    player.seekTo(savedState.positionMs.coerceIn(0L, maxSeek))
+                }
             }
 
             applyPlayerSettings(player)
@@ -520,7 +559,10 @@ class DuskWallLiveService : WallpaperService() {
             syncVideoPlaybackState()
         }
 
-        private fun pauseVideoPipeline() {
+        private fun pauseVideoPipeline(persistState: Boolean = true) {
+            if (persistState) {
+                persistPlaybackStateForMode(loadedVideoMode ?: currentMode)
+            }
             stopLoopTicker()
             videoThemeAnimator?.cancel()
             videoThemeAnimator = null
@@ -713,11 +755,18 @@ class DuskWallLiveService : WallpaperService() {
                 scalingMode = latestPrefs.videoScalingMode,
                 dimAlpha = dim,
                 fadeAlpha = combinedFade,
+                cropPreset = slot.cropPreset,
                 cropScale = slot.cropScale,
                 cropOffsetX = slot.cropOffsetX,
                 cropOffsetY = slot.cropOffsetY,
                 rotationDegrees = slot.normalizedRotation,
-                isMirrored = slot.isMirrored
+                isMirrored = slot.isMirrored,
+                flipVertical = slot.flipVertical,
+                brightness = slot.brightness,
+                contrast = slot.contrast,
+                saturation = slot.saturation,
+                blurRadius = slot.blurRadius,
+                blurStyle = slot.blurStyle
             )
         }
 
@@ -725,6 +774,7 @@ class DuskWallLiveService : WallpaperService() {
             val shouldPause = latestPrefs.videoPauseInBatterySaver &&
                 (powerManager?.isPowerSaveMode == true)
             if (isBatterySaverPaused != shouldPause) {
+                persistPlaybackStateForMode(loadedVideoMode ?: currentMode)
                 isBatterySaverPaused = shouldPause
                 syncVideoPlaybackState()
             }
@@ -897,6 +947,7 @@ class DuskWallLiveService : WallpaperService() {
             }
             activeEngines.remove(this)
             liveEngineInstances.remove(this)
+            persistPlaybackStateForMode(loadedVideoMode ?: currentMode)
             runCatching { unregisterReceiver(systemStateReceiver) }
             unregisterAudioCallbacks()
             stopLoopTicker()

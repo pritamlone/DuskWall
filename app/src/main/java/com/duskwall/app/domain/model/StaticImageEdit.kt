@@ -3,8 +3,8 @@ package com.duskwall.app.domain.model
 import kotlin.math.abs
 
 enum class StaticCropPreset(val label: String) {
-    SCREEN_FIT("Screen Fit"),
-    FILL_CROP("Fill / Crop"),
+    SCREEN_FIT("Fit"),
+    FILL_CROP("Fill"),
     FREE("Free"),
     RATIO_9_16("9:16"),
     RATIO_16_9("16:9")

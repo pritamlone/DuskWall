@@ -36,9 +36,10 @@ class WallpaperEngine(private val context: Context) {
     data class DisplayBounds(val width: Int, val height: Int)
 
     fun getDisplayBounds(): DisplayBounds {
-        val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
+        val windowManager = context.getSystemService(WindowManager::class.java)
+            ?: return DisplayBounds(width = 1080, height = 1920)
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            val bounds = windowManager.currentWindowMetrics.bounds
+            val bounds = windowManager.maximumWindowMetrics.bounds
             DisplayBounds(
                 width = bounds.width().coerceAtLeast(1080),
                 height = bounds.height().coerceAtLeast(1920)

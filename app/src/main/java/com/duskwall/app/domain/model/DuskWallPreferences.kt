@@ -1,5 +1,23 @@
 package com.duskwall.app.domain.model
 
+data class LivePlaybackState(
+    val isPaused: Boolean = false,
+    val positionMs: Long = 0L
+) {
+    fun encode(): String = "$isPaused:${positionMs.coerceAtLeast(0L)}"
+
+    companion object {
+        fun decode(raw: String?): LivePlaybackState {
+            if (raw.isNullOrBlank()) return LivePlaybackState()
+            val parts = raw.split(':', limit = 2)
+            if (parts.size != 2) return LivePlaybackState()
+            val paused = parts[0].toBooleanStrictOrNull() ?: return LivePlaybackState()
+            val pos = parts[1].toLongOrNull()?.coerceAtLeast(0L) ?: 0L
+            return LivePlaybackState(isPaused = paused, positionMs = pos)
+        }
+    }
+}
+
 data class DuskWallPreferences(
     val lightSlot: WallpaperSlotConfig = WallpaperSlotConfig(),
     val darkSlot: WallpaperSlotConfig = WallpaperSlotConfig(),
@@ -18,6 +36,8 @@ data class DuskWallPreferences(
     // Live Video Wallpaper configuration
     val liveLightSlot: VideoSlotConfig = VideoSlotConfig(),
     val liveDarkSlot: VideoSlotConfig = VideoSlotConfig(),
+    val lightLiveState: LivePlaybackState = LivePlaybackState(),
+    val darkLiveState: LivePlaybackState = LivePlaybackState(),
     val liveWallpaperTarget: WallpaperTarget = WallpaperTarget.BOTH,
     val lastConfirmedLiveTarget: WallpaperTarget? = null,
     val videoScalingMode: VideoScalingMode = VideoScalingMode.FILL,
@@ -36,7 +56,13 @@ data class DuskWallPreferences(
     val liveAudioMuteInSilentOrVibrate: Boolean = true,
     // Onboarding & reliability setup flags
     val onboardingCompleted: Boolean = false,
-    val lockScreenCarouselReviewed: Boolean = false
+    val lockScreenCarouselReviewed: Boolean = false,
+    // App update preferences
+    val autoCheckUpdatesEnabled: Boolean = true,
+    val autoUpdateEnabled: Boolean = false,
+    val updateSourceGithubEnabled: Boolean = true,
+    val updateSourcePhonePeEnabled: Boolean = true,
+    val lastUpdateCheckEpochMs: Long = 0L
 ) {
     fun slotFor(mode: ThemeMode): WallpaperSlotConfig = when (mode) {
         ThemeMode.LIGHT -> lightSlot
@@ -46,6 +72,19 @@ data class DuskWallPreferences(
     fun videoSlotFor(mode: ThemeMode): VideoSlotConfig = when (mode) {
         ThemeMode.LIGHT -> liveLightSlot
         ThemeMode.DARK -> liveDarkSlot
+    }
+
+    fun livePlaybackStateFor(mode: ThemeMode): LivePlaybackState = when (mode) {
+        ThemeMode.LIGHT -> lightLiveState
+        ThemeMode.DARK -> darkLiveState
+    }
+
+    fun withLivePlaybackState(
+        mode: ThemeMode,
+        state: LivePlaybackState
+    ): DuskWallPreferences = when (mode) {
+        ThemeMode.LIGHT -> copy(lightLiveState = state.copy(positionMs = state.positionMs.coerceAtLeast(0L)))
+        ThemeMode.DARK -> copy(darkLiveState = state.copy(positionMs = state.positionMs.coerceAtLeast(0L)))
     }
 
     fun assetHashFor(mode: ThemeMode): String? = when (mode) {
